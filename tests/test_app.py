@@ -1,3 +1,5 @@
+import sqlite3
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 
 import pytest
@@ -7,8 +9,12 @@ from plan_generator import PlanInput, apply_adjustment, generate_plan, suggest_a
 
 
 @pytest.fixture()
-def client():
-    flask_app.config.update(TESTING=True, SECRET_KEY="test-secret")
+def client(tmp_path):
+    flask_app.config.update(
+        TESTING=True,
+        SECRET_KEY="test-secret",
+        PLAN_HISTORY_DATABASE=str(tmp_path / "plan_history.sqlite3"),
+    )
     with flask_app.test_client() as client:
         yield client
 
@@ -122,6 +128,68 @@ def test_plan_generation_route(client):
     assert "立即停止" in body
 
 
+def test_plan_history_is_browser_scoped_and_excludes_limitations(client):
+    client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell"],
+        "limitations": "膝蓋不適",
+    })
+
+    history_response = client.get("/plan/history")
+    body = history_response.get_data(as_text=True)
+    assert history_response.status_code == 200
+    assert "建立運動習慣課表" in body
+    assert "膝蓋不適" not in body
+
+    with flask_app.test_client() as another_browser:
+        other_history = another_browser.get("/plan/history").get_data(as_text=True)
+    assert "最近 90 天還沒有課表歷史" in other_history
+
+
+def test_plan_history_expires_after_90_days_and_supports_export_and_delete(client):
+    client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell"],
+    })
+    export_response = client.get("/plan/history/export")
+    assert export_response.mimetype == "application/json"
+    assert "attachment" in export_response.headers["Content-Disposition"]
+    exported_history = export_response.get_json()
+    assert exported_history["retention_days"] == 90
+    assert exported_history["records"][0]["plan"]["goal"] == "建立運動習慣"
+
+    history_cookie = client.get_cookie("ncu_plan_history_id")
+    old_timestamp = (datetime.now(timezone.utc) - timedelta(days=91)).isoformat(
+        timespec="seconds"
+    )
+    with sqlite3.connect(flask_app.config["PLAN_HISTORY_DATABASE"]) as connection:
+        connection.execute(
+            "UPDATE plan_history SET created_at = ? WHERE browser_id = ?",
+            (old_timestamp, history_cookie.value),
+        )
+
+    history_page = client.get("/plan/history")
+    assert "最近 90 天還沒有課表歷史" in history_page.get_data(as_text=True)
+
+    client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell"],
+    })
+    delete_response = client.post("/plan/history/delete")
+    assert delete_response.status_code == 302
+    empty_history = client.get(delete_response.headers["Location"])
+    assert "最近 90 天還沒有課表歷史" in empty_history.get_data(as_text=True)
+
+
 def test_plan_generator_limitations_note():
     plan = generate_plan(PlanInput(
         goal="habit", experience="beginner", days_per_week=2,
@@ -196,6 +264,9 @@ def test_adjustment_only_changes_plan_after_user_confirms(client):
     plan_page = client.get("/plan").get_data(as_text=True)
     assert "已依確認的回饋套用保守調整" in plan_page
     assert "1 組" in plan_page
+    history_page = client.get("/plan/history").get_data(as_text=True)
+    assert "新產生" in history_page
+    assert "使用者確認調整" in history_page
 
 
 def test_keeping_original_plan_discards_pending_adjustment(client):

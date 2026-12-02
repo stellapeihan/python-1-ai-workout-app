@@ -1,10 +1,50 @@
-﻿from flask import Flask, render_template, request, redirect, url_for, session
+import os
+import secrets
+
+from flask import Flask, current_app, g, jsonify, render_template, request, redirect, url_for, session
 
 from equipment_data import EQUIPMENT, get_equipment_by_id, search_equipment
+from plan_history import (
+    RETENTION_DAYS,
+    delete_plan_history,
+    get_plan_history,
+    save_plan_history,
+)
 from plan_generator import PlanInput, apply_adjustment, generate_plan, suggest_adjustment
 
 app = Flask(__name__)
 app.secret_key = "dev-only-mvp-secret"
+app.config["PLAN_HISTORY_DATABASE"] = os.path.join(app.instance_path, "plan_history.sqlite3")
+
+PLAN_HISTORY_COOKIE = "ncu_plan_history_id"
+
+
+@app.before_request
+def assign_plan_history_id():
+    g.plan_history_id = request.cookies.get(PLAN_HISTORY_COOKIE) or secrets.token_urlsafe(32)
+
+
+@app.after_request
+def persist_plan_history_id(response):
+    response.set_cookie(
+        PLAN_HISTORY_COOKIE,
+        g.plan_history_id,
+        max_age=RETENTION_DAYS * 24 * 60 * 60,
+        httponly=True,
+        secure=request.is_secure,
+        samesite="Lax",
+    )
+    return response
+
+
+def _save_plan_history(plan: dict, event_type: str = "generated") -> None:
+    history_plan = {key: value for key, value in plan.items() if key != "limitations_note"}
+    save_plan_history(
+        current_app.config["PLAN_HISTORY_DATABASE"],
+        g.plan_history_id,
+        history_plan,
+        event_type,
+    )
 
 
 @app.context_processor
@@ -113,6 +153,7 @@ def plan():
     session["last_plan"] = generated
     session["last_form"] = dict(form)
     session["last_form"]["equipment"] = equipment
+    _save_plan_history(generated)
     session.pop("pending_adjustment", None)
     session.pop("pending_feedback", None)
     session.pop("adjustment_applied", None)
@@ -122,7 +163,6 @@ def plan():
 @app.post("/plan/feedback")
 def plan_feedback():
     generated = session.get("last_plan")
-    form = session.get("last_form", {})
     if not generated:
         return redirect(url_for("plan"))
 
@@ -151,6 +191,7 @@ def plan_adjustment():
             session["last_plan"], session.get("pending_feedback", {})
         )
         session["adjustment_applied"] = session["last_plan"]["adjustment_note"]
+        _save_plan_history(session["last_plan"], "adjusted")
     elif decision == "keep":
         session["adjustment_applied"] = "已保留原課表，尚未套用任何調整。"
     else:
@@ -159,6 +200,35 @@ def plan_adjustment():
     session.pop("pending_adjustment", None)
     session.pop("pending_feedback", None)
     return redirect(url_for("plan"))
+
+
+@app.get("/plan/history")
+def plan_history():
+    history = get_plan_history(
+        current_app.config["PLAN_HISTORY_DATABASE"],
+        g.plan_history_id,
+    )
+    return render_template("plan_history.html", history=history)
+
+
+@app.get("/plan/history/export")
+def export_plan_history():
+    history = get_plan_history(
+        current_app.config["PLAN_HISTORY_DATABASE"],
+        g.plan_history_id,
+    )
+    response = jsonify({"retention_days": RETENTION_DAYS, "records": history})
+    response.headers["Content-Disposition"] = 'attachment; filename="plan-history.json"'
+    return response
+
+
+@app.post("/plan/history/delete")
+def remove_plan_history():
+    delete_plan_history(
+        current_app.config["PLAN_HISTORY_DATABASE"],
+        g.plan_history_id,
+    )
+    return redirect(url_for("plan_history"))
 
 
 @app.get("/health")
