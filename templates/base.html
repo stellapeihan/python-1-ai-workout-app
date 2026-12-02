@@ -35,5 +35,15 @@
       <p>有傷病、懷孕、慢性病或特殊健康狀況者，開始或調整訓練前應諮詢合格專業人士。</p>
     </div>
   </footer>
+  <script>
+    const navigationEntry = performance.getEntriesByType("navigation")[0];
+    const equipmentSearchPath = "{{ url_for('index') }}";
+    if (navigationEntry && navigationEntry.type === "reload" && window.location.pathname !== equipmentSearchPath) {
+      const stayOnPage = window.confirm("按「確定」留在目前頁面；按「取消」回到器材查詢。");
+      if (!stayOnPage) {
+        window.location.replace(equipmentSearchPath);
+      }
+    }
+  </script>
 </body>
 </html>
