@@ -1,3 +1,5 @@
+import json
+import sqlite3
 from io import BytesIO
 
 import pytest
@@ -212,6 +214,7 @@ def test_workout_completion_is_saved_and_shown_in_history(client):
     })
     with client.session_transaction() as session_data:
         planned_exercises = len(session_data["last_plan"]["sessions"][0]["main"])
+    assert planned_exercises > 0
 
     response = client.post("/plan/complete", data={
         "session_index": "0",
@@ -245,6 +248,75 @@ def test_workout_completion_rejects_unknown_trial_code(client):
     }, follow_redirects=True)
 
     assert "請選擇有效的匿名試用代碼" in response.get_data(as_text=True)
+
+
+def test_workout_completion_saves_reason_categories_and_migrates_existing_db(client):
+    database_path = flask_app.config["WORKOUT_LOG_DATABASE"]
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            """
+            CREATE TABLE workout_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                trial_code TEXT NOT NULL,
+                recorded_at TEXT NOT NULL,
+                session_day TEXT NOT NULL,
+                planned_exercises INTEGER NOT NULL,
+                completed_exercises INTEGER NOT NULL,
+                difficulty TEXT NOT NULL
+            )
+            """
+        )
+
+    client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell", "leg_press", "lat_pulldown"],
+    })
+    with client.session_transaction() as session_data:
+        planned_exercises = len(session_data["last_plan"]["sessions"][0]["main"])
+    assert planned_exercises > 0
+
+    response = client.post("/plan/complete", data={
+        "session_index": "0",
+        "trial_code": "P02",
+        "difficulty": "too_hard",
+        "completion_reasons": ["equipment_unavailable", "instructions_unclear"],
+    }, follow_redirects=True)
+
+    assert response.status_code == 200
+    assert "器材不可用、說明不清楚" in response.get_data(as_text=True)
+    with sqlite3.connect(database_path) as connection:
+        columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(workout_logs)")
+        }
+        saved_reasons = connection.execute(
+            "SELECT completion_reasons FROM workout_logs WHERE trial_code = ?",
+            ("P02",),
+        ).fetchone()[0]
+
+    assert "completion_reasons" in columns
+    assert json.loads(saved_reasons) == ["equipment_unavailable", "instructions_unclear"]
+
+
+def test_workout_completion_rejects_unknown_reason(client):
+    client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell"],
+    })
+
+    response = client.post("/plan/complete", data={
+        "session_index": "0",
+        "trial_code": "P01",
+        "difficulty": "just_right",
+        "completion_reasons": ["medical_details"],
+    }, follow_redirects=True)
+
+    assert "完成原因選項無效" in response.get_data(as_text=True)
 
 
 def test_plan_generator_limitations_note():
