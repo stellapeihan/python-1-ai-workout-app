@@ -1,3 +1,4 @@
+import json
 import os
 import sqlite3
 from datetime import datetime
@@ -17,6 +18,15 @@ DIFFICULTY_LABELS = {
     "too_easy": "太輕鬆",
     "too_hard": "太吃力",
 }
+COMPLETION_REASON_LABELS = {
+    "equipment_not_found": "找不到器材",
+    "equipment_unavailable": "器材不可用",
+    "instructions_unclear": "說明不清楚",
+    "time_insufficient": "時間不夠",
+    "movement_too_difficult": "動作太難",
+    "stopped_for_discomfort": "因不適停止（不記錄細節）",
+    "other": "其他",
+}
 
 
 @app.context_processor
@@ -31,6 +41,7 @@ def _initialize_workout_log_database():
     database_path = app.config["WORKOUT_LOG_DATABASE"]
     os.makedirs(os.path.dirname(database_path), exist_ok=True)
     with sqlite3.connect(database_path) as connection:
+        connection.row_factory = sqlite3.Row
         connection.execute(
             """
             CREATE TABLE IF NOT EXISTS workout_logs (
@@ -40,10 +51,19 @@ def _initialize_workout_log_database():
                 session_day TEXT NOT NULL,
                 planned_exercises INTEGER NOT NULL,
                 completed_exercises INTEGER NOT NULL,
-                difficulty TEXT NOT NULL
+                difficulty TEXT NOT NULL,
+                completion_reasons TEXT NOT NULL DEFAULT '[]'
             )
             """
         )
+        columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(workout_logs)")
+        }
+        if "completion_reasons" not in columns:
+            connection.execute(
+                "ALTER TABLE workout_logs ADD COLUMN completion_reasons TEXT NOT NULL DEFAULT '[]'"
+            )
 
 
 def _get_workout_logs(trial_code: str) -> list[dict]:
@@ -57,7 +77,7 @@ def _get_workout_logs(trial_code: str) -> list[dict]:
         rows = connection.execute(
             """
             SELECT recorded_at, session_day, planned_exercises,
-                   completed_exercises, difficulty
+                   completed_exercises, difficulty, completion_reasons
             FROM workout_logs
             WHERE trial_code = ?
             ORDER BY id DESC
@@ -69,6 +89,10 @@ def _get_workout_logs(trial_code: str) -> list[dict]:
     logs = []
     for row in rows:
         log = dict(row)
+        log["completion_reasons"] = [
+            COMPLETION_REASON_LABELS[reason]
+            for reason in json.loads(log["completion_reasons"])
+        ]
         planned = log["planned_exercises"]
         completed = log["completed_exercises"]
         log["completion_percent"] = round(completed / planned * 100) if planned else 0
@@ -230,6 +254,14 @@ def record_workout_completion():
         flash("請選擇本次訓練的感受難度。", "danger")
         return redirect(url_for("plan"))
 
+    completion_reasons = request.form.getlist("completion_reasons")
+    if (
+        len(set(completion_reasons)) != len(completion_reasons)
+        or any(reason not in COMPLETION_REASON_LABELS for reason in completion_reasons)
+    ):
+        flash("完成原因選項無效，請重新選擇。", "danger")
+        return redirect(url_for("plan"))
+
     raw_indices = request.form.getlist("completed_exercises")
     try:
         completed_indices = [int(value) for value in raw_indices]
@@ -253,8 +285,8 @@ def record_workout_completion():
             """
             INSERT INTO workout_logs (
                 trial_code, recorded_at, session_day, planned_exercises,
-                completed_exercises, difficulty
-            ) VALUES (?, ?, ?, ?, ?, ?)
+                completed_exercises, difficulty, completion_reasons
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 trial_code,
@@ -263,6 +295,7 @@ def record_workout_completion():
                 planned_exercises,
                 completed_exercises,
                 difficulty,
+                json.dumps(completion_reasons),
             ),
         )
 
