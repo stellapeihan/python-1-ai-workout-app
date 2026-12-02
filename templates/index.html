@@ -96,16 +96,21 @@
 
 <section class="roadmap-section" id="metrics-roadmap" aria-labelledby="metrics-title">
   <h2 id="metrics-title">五人實際試用與量化效益指標</h2>
-  <p class="muted">以 5 位使用者的實際操作檢視 MVP 效益。以下列出衡量方式，不代表已取得試用結果。</p>
+  <p class="muted">以 5 位使用者的實際操作檢視 MVP 效益。同一瀏覽器中儲存的試用回覆會自動帶入並計算；未回覆者不會被當成成功或失敗。</p>
+  <p id="pilot-metrics-source-status" class="notice" role="status" aria-live="polite">
+    尚未載入試用回覆；有已儲存的回覆時，指標會自動更新。也可在此手動輸入數值。
+  </p>
+  <p><a href="{{ url_for('pilot_feedback') }}">輸入或更新五人試用回覆</a></p>
+  <p class="meta">試用回覆只存在填寫回覆的瀏覽器；要在這裡自動帶入，請在同一瀏覽器輸入五人的資料。</p>
   <div class="grid two metric-grid">
     <article class="card">
       <h3>搜尋效率</h3>
       <p>記錄找到目標器材教學所需時間，對照同一任務的試用前後平均時間。</p>
       <p class="meta"><strong>量化方式：</strong>(試用前平均時間 − 試用後平均時間) ÷ 試用前平均時間 × 100%。</p>
       <form id="search-efficiency-calculator">
-        <label for="search-time-before">試用前平均時間（分鐘）</label>
+        <label for="search-time-before">試用前平均時間（秒）</label>
         <input id="search-time-before" name="before" type="number" min="0.01" step="any" required>
-        <label for="search-time-after">試用後平均時間（分鐘）</label>
+        <label for="search-time-after">試用後平均時間（秒）</label>
         <input id="search-time-after" name="after" type="number" min="0" step="any" required>
         <p id="search-efficiency-result" class="notice" role="status" aria-live="polite">
           輸入前後平均時間即可計算搜尋效率。
@@ -126,16 +131,16 @@
     </article>
     <article class="card">
       <h3>安全信心度</h3>
-      <p>請使用者自評器材操作信心與流程理解度，各以 1–5 分評量。</p>
-      <p class="meta"><strong>量化方式：</strong>兩項自評總分 ÷ (5 位試用者 × 2 項 × 5 分) × 100%。</p>
+      <p>請使用者在試用前、後各自評器材操作信心與流程理解度，均以 1–5 分評量。</p>
+      <p class="meta"><strong>量化方式：</strong>各時點兩項自評總分 ÷ (5 位試用者 × 2 項 × 5 分) × 100%。</p>
       <form id="safety-confidence-calculator">
-        <p>請填入 5 位試用者各自的兩項自評分數（1–5 分）：</p>
+        <p>以下分數顯示試用後自評；自動摘要另會比較試用前、後。</p>
         {% for user_number in range(1, 6) %}
         <fieldset class="fieldset">
           <legend>試用者 {{ user_number }}</legend>
-          <label for="operation-confidence-{{ user_number }}">器材操作信心（1–5）</label>
+          <label for="operation-confidence-{{ user_number }}">試用後器材操作信心（1–5）</label>
           <input id="operation-confidence-{{ user_number }}" name="operation-confidence-{{ user_number }}" type="number" min="1" max="5" step="1" required>
-          <label for="process-understanding-{{ user_number }}">流程理解度（1–5）</label>
+          <label for="process-understanding-{{ user_number }}">試用後流程理解度（1–5）</label>
           <input id="process-understanding-{{ user_number }}" name="process-understanding-{{ user_number }}" type="number" min="1" max="5" step="1" required>
         </fieldset>
         {% endfor %}
@@ -283,4 +288,8 @@
   </div>
 </section>
 
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='home_pilot_metrics.js') }}" defer></script>
 {% endblock %}

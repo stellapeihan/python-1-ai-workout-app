@@ -41,6 +41,9 @@ def test_index_shows_trial_metrics_and_roadmap(client):
     for phase in ("Phase 1", "Phase 2", "Phase 3"):
         assert phase in body
     assert "5 位使用者" in body
+    assert 'id="pilot-metrics-source-status"' in body
+    assert "home_pilot_metrics.js" in body
+    assert "輸入或更新五人試用回覆" in body
     assert "2–3 項器材教學與課表原型" in body
     assert "不以單日體重判定" in body
     assert "體育室與體適能中心" in body
@@ -136,7 +139,12 @@ def test_equipment_not_found(client):
 def test_identify_get(client):
     resp = client.get("/identify")
     assert resp.status_code == 200
-    assert "輔助辨識" in resp.get_data(as_text=True)
+    body = resp.get_data(as_text=True)
+    assert "輔助辨識" in body
+    assert 'id="camera-start"' in body
+    assert 'id="camera-capture"' in body
+    assert 'id="photo"' in body
+    assert "identify_camera.js" in body
 
 
 def test_identify_post_without_file(client):

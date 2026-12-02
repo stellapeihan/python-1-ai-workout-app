@@ -5,11 +5,26 @@
   <h1>拍照輔助辨識</h1>
   <p>此功能僅作為輔助入口。系統不會在辨識不確定時直接提供未驗證建議；請確認器材名稱後再查看教學。</p>
   <div class="notice warn">
-    <strong>重要：</strong>目前為 MVP 示範版，未使用真實影像辨識模型。若你上傳照片，系統只會提供保守的確認流程，不會自動判定器材安全性或適用性。
+    <strong>重要：</strong>目前為 MVP 示範版，未使用真實影像辨識模型。拍照或上傳照片後，系統只會提供保守的確認流程，不會自動判定器材、安全性或適用性。
   </div>
 
   <form method="post" enctype="multipart/form-data">
-    <label for="photo">上傳器材照片（選填，用於輔助確認）</label>
+    <div class="actions">
+      <button id="camera-start" type="button">開啟相機</button>
+      <button id="camera-capture" type="button" disabled>拍照</button>
+      <button id="camera-stop" class="btn secondary" type="button" hidden>關閉相機</button>
+    </div>
+    <p class="meta">首次使用需允許瀏覽器存取相機；相機功能需使用 HTTPS 或 localhost。若裝置或瀏覽器不支援，仍可改為上傳圖片。</p>
+    <p id="camera-status" class="notice" role="status" aria-live="polite">
+      按「開啟相機」後，允許瀏覽器使用相機即可拍照。
+    </p>
+    <div id="camera-panel" hidden>
+      <video id="camera-preview" class="camera-preview" autoplay playsinline muted aria-label="相機即時預覽"></video>
+    </div>
+    <canvas id="camera-canvas" hidden></canvas>
+    <img id="photo-preview" class="photo-preview" alt="器材照片預覽" hidden>
+
+    <label for="photo">或上傳現有器材照片</label>
     <input id="photo" name="photo" type="file" accept="image/*">
     <div class="actions">
       <button type="submit">送出輔助確認</button>
@@ -35,4 +50,8 @@
   </div>
   {% endif %}
 </section>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='identify_camera.js') }}" defer></script>
 {% endblock %}
