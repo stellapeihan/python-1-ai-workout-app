@@ -78,6 +78,19 @@ def test_safety_confidence_calculator_is_available(client):
     assert "總分 ${totalScore} / 50" in body
 
 
+def test_adjustment_reasonableness_calculator_is_available(client):
+    resp = client.get("/")
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert 'id="adjustment-reasonableness-calculator"' in body
+    assert 'id="adjustment-agree-count"' in body
+    assert 'id="adjustment-evaluated-count"' in body
+    assert 'id="adjustment-reasonableness-result"' in body
+    assert "認同人數不可多於實際評估人數" in body
+    assert "調整建議認同比例" in body
+
+
 def test_search_by_name(client):
     resp = client.get("/?q=啞鈴")
     body = resp.get_data(as_text=True)
