@@ -92,25 +92,27 @@
   <p><strong>暖身</strong></p>
   <ul class="list-clean">{% for w in session_plan.warmup %}<li>{{ w }}</li>{% endfor %}</ul>
 
-  <table>
-    <thead><tr><th>動作</th><th>目標肌群</th><th>組數/次數或時間</th><th>休息</th><th>重量/負荷原則</th><th>替代動作</th><th>教學</th></tr></thead>
-    <tbody>
-      {% for ex in session_plan.main %}
-      <tr>
-        <td>{{ ex.name }}</td>
-        <td>{{ ex.muscle_group }}</td>
-        <td>{{ ex.sets }} 組 × {{ ex.reps_or_time }}</td>
-        <td>{{ ex.rest }}</td>
-        <td>{{ ex.load_principle }}</td>
-        <td>{{ ex.alternative }}</td>
-        <td><a href="{{ ex.demo_link }}">查看器材指南</a></td>
-      </tr>
-      {% endfor %}
-      {% if not session_plan.main %}
-      <tr><td colspan="7">主要動作已暫停；請勿繼續引起不適的動作。</td></tr>
-      {% endif %}
-    </tbody>
-  </table>
+  <div class="table-scroll" role="region" aria-label="課表動作明細" tabindex="0">
+    <table class="plan-table">
+      <thead><tr><th>動作</th><th>目標肌群</th><th>組數/次數或時間</th><th>休息</th><th>重量/負荷原則</th><th>替代動作</th><th>教學</th></tr></thead>
+      <tbody>
+        {% for ex in session_plan.main %}
+        <tr>
+          <td>{{ ex.name }}</td>
+          <td>{{ ex.muscle_group }}</td>
+          <td>{{ ex.sets }} 組 × {{ ex.reps_or_time }}</td>
+          <td>{{ ex.rest }}</td>
+          <td>{{ ex.load_principle }}</td>
+          <td>{{ ex.alternative }}</td>
+          <td><a href="{{ ex.demo_link }}">查看器材指南</a></td>
+        </tr>
+        {% endfor %}
+        {% if not session_plan.main %}
+        <tr><td colspan="7">主要動作已暫停；請勿繼續引起不適的動作。</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
 
   <p><strong>收操</strong></p>
   <ul class="list-clean">{% for c in session_plan.cooldown %}<li>{{ c }}</li>{% endfor %}</ul>

@@ -53,6 +53,16 @@ def test_equipment_detail_has_safety_and_review(client):
     assert "示範草稿 - 尚未經專業審閱" in body
     assert "停止訓練" in body or "立即停止" in body
     assert "替代" in body
+    assert "/plan?equipment=dumbbell" in body
+
+
+def test_equipment_link_prefills_plan_equipment(client):
+    resp = client.get("/plan?equipment=leg_press")
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert 'value="leg_press" checked' in body
+    assert 'value="dumbbell" checked' not in body
 
 
 def test_equipment_not_found(client):
@@ -168,7 +178,9 @@ def test_adjustment_only_changes_plan_after_user_confirms(client):
         "equipment_change": "same",
         "discomfort": "",
     })
-    assert "確認套用調整建議" in feedback_response.get_data(as_text=True)
+    assert feedback_response.status_code == 302
+    feedback_page = client.get(feedback_response.headers["Location"])
+    assert "確認套用調整建議" in feedback_page.get_data(as_text=True)
     with client.session_transaction() as session_data:
         assert session_data["last_plan"]["sessions"][0]["main"][0]["sets"] == original_sets
         assert "pending_adjustment" in session_data

@@ -51,7 +51,10 @@ button:hover, .btn:hover { background: var(--accent-dark); }
 .notice.warn { background: var(--warn-bg); border-color: var(--warn-border); }
 .notice.danger { background: var(--danger-bg); border-color: var(--danger-border); }
 .meta { font-size: 0.92rem; color: var(--muted); }
+.table-scroll { max-width: 100%; overflow-x: auto; margin: 8px 0; }
 table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.table-scroll table { margin-top: 0; }
+.plan-table { min-width: 760px; }
 th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { background: #f7faf5; }
 .checklist { list-style: none; padding: 0; margin: 0; }

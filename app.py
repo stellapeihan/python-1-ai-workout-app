@@ -62,9 +62,13 @@ def identify():
 @app.route("/plan", methods=["GET", "POST"])
 def plan():
     if request.method == "GET":
+        form_data = dict(session.get("last_form", {}))
+        equipment_id = request.args.get("equipment", "")
+        if get_equipment_by_id(equipment_id):
+            form_data["equipment"] = [equipment_id]
         return render_template(
             "plan_form.html",
-            form=session.get("last_form", {}),
+            form=form_data,
             generated=session.get("last_plan"),
             feedback_result=session.get("pending_adjustment"),
             feedback=session.get("pending_feedback"),
@@ -126,14 +130,7 @@ def plan_feedback():
     session["pending_adjustment"] = feedback_result
     session["pending_feedback"] = feedback
     session.pop("adjustment_applied", None)
-    return render_template(
-        "plan_form.html",
-        form=form,
-        generated=generated,
-        feedback_result=feedback_result,
-        feedback=feedback,
-        applied_message=None,
-    )
+    return redirect(url_for("plan"))
 
 
 @app.post("/plan/adjustment")
