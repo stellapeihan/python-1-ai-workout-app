@@ -57,6 +57,11 @@
   var activityInput = document.getElementById("logActivity");
   var minutesInput = document.getElementById("logMinutes");
   var completionInput = document.getElementById("logStatus");
+  var exerciseInput = document.getElementById("logExercise");
+  var weightInput = document.getElementById("logWeight");
+  var setsInput = document.getElementById("logSets");
+  var repsInput = document.getElementById("logReps");
+  var difficultyInput = document.getElementById("logDifficulty");
   var confidenceInput = document.getElementById("logConfidence");
   var ratingInput = document.getElementById("logSuggestionRating");
   var notesInput = document.getElementById("logNotes");
@@ -89,6 +94,11 @@
       ["completed", "partial", "skipped"].indexOf(log.status) !== -1 &&
       isRating(log.confidence) &&
       isRating(log.suggestionRating) &&
+      (log.exercise === undefined || typeof log.exercise === "string") &&
+      (log.weight === undefined || log.weight === null || (Number.isFinite(log.weight) && log.weight >= 0)) &&
+      (log.sets === undefined || log.sets === null || (Number.isInteger(log.sets) && log.sets > 0)) &&
+      (log.reps === undefined || typeof log.reps === "string") &&
+      (log.difficulty === undefined || isRating(log.difficulty)) &&
       typeof log.notes === "string";
   }
 
@@ -162,12 +172,14 @@
     var percentage = Math.min(100, Math.round((count / target) * 100));
     weeklyProgressText.textContent = "本週完成 " + count + " / " + target + " 天訓練";
     weeklyProgressBar.style.width = percentage + "%";
+    weeklyProgressBar.parentElement.setAttribute("aria-valuenow", String(percentage));
 
     var completedCount = logs.filter(function (log) { return log.status === "completed"; }).length;
     var completionRate = logs.length ? Math.round((completedCount / logs.length) * 100) : 0;
     trainingStats.textContent =
       "累計完成比例 " + completionRate + "%；平均操作信心 " +
-      averageRating("confidence") + "；建議合理度 " + averageRating("suggestionRating") + "。";
+      averageRating("confidence") + "；建議合理度 " + averageRating("suggestionRating") +
+      "；主觀難度 " + averageRating("difficulty") + "。";
   }
 
   function appendText(parent, tagName, className, text) {
@@ -202,6 +214,25 @@
       appendText(item, "strong", "", log.date + "｜" + log.activity);
       appendText(item, "span", "tag", statusNames[log.status]);
       appendText(item, "p", "meta", "訓練時間：" + log.minutes + " 分鐘");
+      var exerciseDetails = [];
+      if (log.exercise) {
+        exerciseDetails.push("動作：" + log.exercise);
+      }
+      if (log.weight !== undefined && log.weight !== null) {
+        exerciseDetails.push("重量：" + log.weight + " 公斤");
+      }
+      if (log.sets !== undefined && log.sets !== null) {
+        exerciseDetails.push(log.sets + " 組");
+      }
+      if (log.reps) {
+        exerciseDetails.push("次數/時間：" + log.reps);
+      }
+      if (log.difficulty !== undefined && log.difficulty !== null) {
+        exerciseDetails.push("主觀難度 " + log.difficulty + "/5");
+      }
+      if (exerciseDetails.length > 0) {
+        appendText(item, "p", "meta", exerciseDetails.join("；"));
+      }
       if (log.confidence !== null || log.suggestionRating !== null) {
         var ratings = [];
         if (log.confidence !== null) {
@@ -260,6 +291,11 @@
       activity: activity,
       minutes: minutes,
       status: completionInput.value,
+      exercise: exerciseInput.value.trim(),
+      weight: weightInput.value === "" ? null : Number(weightInput.value),
+      sets: setsInput.value === "" ? null : Number(setsInput.value),
+      reps: repsInput.value.trim(),
+      difficulty: difficultyInput.value ? Number(difficultyInput.value) : null,
       confidence: confidenceInput.value ? Number(confidenceInput.value) : null,
       suggestionRating: ratingInput.value ? Number(ratingInput.value) : null,
       notes: notesInput.value.trim()

@@ -15,6 +15,7 @@
         <a href="{{ url_for('index') }}">器材查詢</a>
         <a href="{{ url_for('identify') }}">拍照輔助辨識</a>
         <a href="{{ url_for('plan') }}">產生課表</a>
+        <a href="{{ url_for('pilot_feedback') }}">五人試用回饋</a>
         <a href="{{ url_for('index') }}#metrics-roadmap">試用指標與路線圖</a>
       </nav>
     </div>
@@ -43,5 +44,6 @@
       <p>有傷病、懷孕、慢性病或特殊健康狀況者，開始或調整訓練前應諮詢合格專業人士。</p>
     </div>
   </footer>
+  {% block page_scripts %}{% endblock %}
 </body>
 </html>

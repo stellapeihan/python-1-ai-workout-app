@@ -79,3 +79,8 @@ input[type="date"] { width: 100%; padding: 10px 12px; border: 1px solid #c9d6c6;
 .log-delete-button { padding: 6px 10px; background: #fff; color: var(--accent-dark); border: 1px solid var(--border); }
 .log-delete-button:hover { background: var(--surface-alt); }
 .log-session-button { margin: 4px 0 16px; }
+.quick-start { margin: 24px 0; }
+.pilot-summary { margin-top: 24px; }
+.table-wrap { width: 100%; overflow-x: auto; }
+.table-wrap table { min-width: 720px; }
+.pilot-row-button { padding: 6px 10px; }
