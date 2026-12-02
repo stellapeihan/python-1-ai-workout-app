@@ -3,33 +3,15 @@
 {% block content %}
 <section class="hero">
   <h1>中央大學健身器材指南與基礎課表</h1>
-  <p>專為中央大學新生與住宿生設計。若你不熟悉器材調整、擔心在健身房不知如何開始，或不想只依賴器材貼紙，這裡提供可查找的文字教學、安全提醒與基礎課表。</p>
-</section>
-
-<section class="notice">
-  <h2>新手常見困擾</h2>
-  <p>先確認器材怎麼調整、動作主要使用哪些肌群，再依照自己的時間和器材產生課表。訓練後可記錄完成狀況與信心，逐步建立自己的訓練紀錄。</p>
-</section>
-
-<section class="card quick-start" aria-labelledby="quick-start-title">
-  <h2 id="quick-start-title">第一次進健身房？先照這三步</h2>
-  <ol class="list-clean">
-    <li><strong>找到器材：</strong>搜尋名稱或肌群，先看器材圖片、適合程度與審閱狀態。</li>
-    <li><strong>確認操作：</strong>依序查看使用前檢查、調整方式和動作步驟；不確定時先詢問現場工作人員。</li>
-    <li><strong>從容開始：</strong>選擇可控制的負荷，留意安全提醒；出現疼痛或不適就停止。</li>
-  </ol>
-  <div class="actions">
-    <a class="btn" href="{{ url_for('index') }}#q">開始搜尋器材</a>
-    <a class="btn secondary" href="{{ url_for('plan') }}">建立基礎課表</a>
-  </div>
+  <p>針對校內健身房新手情境設計的 MVP。你可以搜尋器材、查看審閱狀態與安全提醒，並依自己的目標、時間與可用器材產生一份可確認的基礎課表。</p>
 </section>
 
 <div class="grid two">
   <section class="card">
     <h2>搜尋器材</h2>
-    <form id="equipmentSearchForm" method="get" action="{{ url_for('index') }}">
-      <label for="q">器材、別名、肌群或訓練目標</label>
-      <input id="q" name="q" type="text" value="{{ query }}" placeholder="例如：啞鈴、背部、增肌">
+    <form method="get" action="{{ url_for('index') }}">
+      <label for="q">器材名稱或別名</label>
+      <input id="q" name="q" type="text" value="{{ query }}" placeholder="例如：啞鈴、腿推機、lat pulldown">
       <label for="muscle">目標肌群</label>
       <select id="muscle" name="muscle">
         <option value="">全部肌群</option>
@@ -37,20 +19,12 @@
         <option value="{{ m }}" {% if muscle == m %}selected{% endif %}>{{ m }}</option>
         {% endfor %}
       </select>
-      <label for="purpose">訓練目標</label>
-      <select id="purpose" name="purpose">
-        <option value="">全部目標</option>
-        {% for p in purposes %}
-        <option value="{{ p }}" {% if purpose == p %}selected{% endif %}>{{ p }}</option>
-        {% endfor %}
-      </select>
       <div class="actions">
         <button type="submit">搜尋</button>
         <a class="btn secondary" href="{{ url_for('identify') }}">拍照輔助辨識</a>
       </div>
     </form>
-    <p id="searchTimeStatus" class="meta" role="status" aria-live="polite"></p>
-    <p class="meta">目前為規則式 MVP 示範，收錄少量器材；不確定時請確認名稱或詢問現場工作人員。</p>
+    <p class="meta">MVP 範圍：目前深入收錄 2-3 項校內常見器材示範內容。辨識不確定時，請改用搜尋或手動確認。</p>
   </section>
 
   <section class="card">
@@ -59,10 +33,10 @@
       <li>拍照或搜尋中央大學校內健身房器材。</li>
       <li>查看調整方式、動作教學、安全提醒與替代動作。</li>
       <li>填寫目標、經驗、時間與可用器材，產生基礎課表。</li>
-      <li>訓練後記錄完成狀況與感受，回饋調整建議並由你確認。</li>
+      <li>訓練後回饋感受，由系統提出保守調整建議，確認後才套用。</li>
     </ol>
     <div class="notice warn small">
-      目前沒有雲端 AI 搜尋、姿勢辨識或教學影片；不診斷傷病、不提供醫療或復健治療，也不保證訓練成果。
+      本產品不診斷傷病、不提供醫療或復健治療，也不保證特定訓練成果。
     </div>
   </section>
 </div>
@@ -73,7 +47,6 @@
   <div class="grid two">
     {% for item in results %}
     <article class="card">
-      <img class="equipment-thumb" src="{{ item.media.image }}" alt="" loading="lazy">
       <h3><a href="{{ url_for('equipment_detail', equipment_id=item.id) }}">{{ item.name }}</a></h3>
       <p class="muted">{{ item.location_note }}</p>
       <p>
@@ -95,190 +68,54 @@
 </section>
 
 <section class="roadmap-section" id="metrics-roadmap" aria-labelledby="metrics-title">
-  <h2 id="metrics-title">五人實際試用與量化效益指標</h2>
-  <p class="muted">以 5 位使用者的實際操作檢視 MVP 效益。以下列出衡量方式，不代表已取得試用結果。</p>
+  <h2 id="metrics-title">五人試用計畫與量化評估指標</h2>
+  <p class="muted">目前尚未完成實地試用，以下是預計蒐集的項目；產品效益仍待小規模試用驗證。</p>
+  <div class="notice small">
+    <p><strong>預計試用方式：</strong>邀請 5 位中央大學同學，各自完成一次「搜尋或拍照確認器材 → 查看教學 → 產生課表」流程。</p>
+    <p><strong>匿名與資料最小化：</strong>匿名整理流程是否完成、最困惑步驟、安全提醒理解度、課表是否符合校園作息，以及願意重複使用的原因或阻礙；不補寫尚未取得的試用結果。</p>
+  </div>
   <div class="grid two metric-grid">
     <article class="card">
       <h3>搜尋效率</h3>
       <p>記錄找到目標器材教學所需時間，對照同一任務的試用前後平均時間。</p>
       <p class="meta"><strong>量化方式：</strong>(試用前平均時間 − 試用後平均時間) ÷ 試用前平均時間 × 100%。</p>
-      <form id="search-efficiency-calculator">
-        <label for="search-time-before">試用前平均時間（分鐘）</label>
-        <input id="search-time-before" name="before" type="number" min="0.01" step="any" required>
-        <label for="search-time-after">試用後平均時間（分鐘）</label>
-        <input id="search-time-after" name="after" type="number" min="0" step="any" required>
-        <p id="search-efficiency-result" class="notice" role="status" aria-live="polite">
-          輸入前後平均時間即可計算搜尋效率。
-        </p>
-      </form>
     </article>
     <article class="card">
       <h3>課表可執行度</h3>
       <p>確認使用者是否成功完成第一份個人化課表至少一次。</p>
       <p class="meta"><strong>量化方式：</strong>成功完成課表的人數 ÷ 5 位試用者 × 100%。</p>
-      <form id="plan-completion-calculator">
-        <label for="completed-plan-users">成功完成課表的人數（0–5 人）</label>
-        <input id="completed-plan-users" name="completed" type="number" min="0" max="5" step="1" required>
-        <p id="plan-completion-result" class="notice" role="status" aria-live="polite">
-          輸入完成課表人數即可計算完成率。
-        </p>
-      </form>
     </article>
     <article class="card">
       <h3>安全信心度</h3>
       <p>請使用者自評器材操作信心與流程理解度，各以 1–5 分評量。</p>
       <p class="meta"><strong>量化方式：</strong>兩項自評總分 ÷ (5 位試用者 × 2 項 × 5 分) × 100%。</p>
-      <form id="safety-confidence-calculator">
-        <p>請填入 5 位試用者各自的兩項自評分數（1–5 分）：</p>
-        {% for user_number in range(1, 6) %}
-        <fieldset class="fieldset">
-          <legend>試用者 {{ user_number }}</legend>
-          <label for="operation-confidence-{{ user_number }}">器材操作信心（1–5）</label>
-          <input id="operation-confidence-{{ user_number }}" name="operation-confidence-{{ user_number }}" type="number" min="1" max="5" step="1" required>
-          <label for="process-understanding-{{ user_number }}">流程理解度（1–5）</label>
-          <input id="process-understanding-{{ user_number }}" name="process-understanding-{{ user_number }}" type="number" min="1" max="5" step="1" required>
-        </fieldset>
-        {% endfor %}
-        <p id="safety-confidence-result" class="notice" role="status" aria-live="polite">
-          填完 5 位試用者的自評分數即可計算安全信心度。
-        </p>
-      </form>
     </article>
     <article class="card">
       <h3>調整合理性</h3>
       <p>了解使用者是否認同調整建議保守，且不會增加訓練負荷。</p>
       <p class="meta"><strong>量化方式：</strong>認同建議的人數 ÷ 實際評估建議的人數 × 100%。</p>
-      <form id="adjustment-reasonableness-calculator">
-        <label for="adjustment-agree-count">認同建議的人數（0–5 人）</label>
-        <input id="adjustment-agree-count" name="agree" type="number" min="0" max="5" step="1" required>
-        <label for="adjustment-evaluated-count">實際評估建議的人數（1–5 人）</label>
-        <input id="adjustment-evaluated-count" name="evaluated" type="number" min="1" max="5" step="1" required>
-        <p id="adjustment-reasonableness-result" class="notice" role="status" aria-live="polite">
-          輸入認同人數及實際評估人數即可計算比例。
-        </p>
-      </form>
     </article>
   </div>
 </section>
 
-<script>
-  const searchEfficiencyForm = document.getElementById("search-efficiency-calculator");
-  const searchEfficiencyResult = document.getElementById("search-efficiency-result");
-
-  searchEfficiencyForm.addEventListener("input", () => {
-    const before = Number(searchEfficiencyForm.elements.before.value);
-    const afterValue = searchEfficiencyForm.elements.after.value;
-
-    if (!searchEfficiencyForm.elements.before.value || !afterValue) {
-      searchEfficiencyResult.textContent = "輸入前後平均時間即可計算搜尋效率。";
-      return;
-    }
-
-    if (before <= 0) {
-      searchEfficiencyResult.textContent = "試用前平均時間必須大於 0。";
-      return;
-    }
-
-    const after = Number(afterValue);
-    const efficiency = ((before - after) / before) * 100;
-    searchEfficiencyResult.textContent = efficiency >= 0
-      ? `搜尋時間縮短 ${efficiency.toFixed(1)}%。`
-      : `搜尋耗時增加 ${Math.abs(efficiency).toFixed(1)}%。`;
-  });
-
-  const planCompletionForm = document.getElementById("plan-completion-calculator");
-  const planCompletionResult = document.getElementById("plan-completion-result");
-
-  planCompletionForm.addEventListener("input", () => {
-    const completed = planCompletionForm.elements.completed.value;
-
-    if (completed === "") {
-      planCompletionResult.textContent = "輸入完成課表人數即可計算完成率。";
-      return;
-    }
-
-    const completedCount = Number(completed);
-    if (!Number.isInteger(completedCount) || completedCount < 0 || completedCount > 5) {
-      planCompletionResult.textContent = "請輸入 0 到 5 位試用者。";
-      return;
-    }
-
-    const completionRate = (completedCount / 5) * 100;
-    planCompletionResult.textContent = `第一份個人化課表完成率：${completionRate.toFixed(0)}%。`;
-  });
-
-  const safetyConfidenceForm = document.getElementById("safety-confidence-calculator");
-  const safetyConfidenceResult = document.getElementById("safety-confidence-result");
-
-  safetyConfidenceForm.addEventListener("input", () => {
-    const ratings = Array.from(safetyConfidenceForm.querySelectorAll('input[type="number"]'));
-    const values = ratings.map((rating) => rating.value);
-
-    if (values.some((value) => value === "")) {
-      safetyConfidenceResult.textContent = "填完 5 位試用者的自評分數即可計算安全信心度。";
-      return;
-    }
-
-    const scores = values.map(Number);
-    if (scores.some((score) => !Number.isInteger(score) || score < 1 || score > 5)) {
-      safetyConfidenceResult.textContent = "每項自評請輸入 1 到 5 分的整數。";
-      return;
-    }
-
-    const totalScore = scores.reduce((sum, score) => sum + score, 0);
-    const confidenceRate = (totalScore / (5 * 2 * 5)) * 100;
-    safetyConfidenceResult.textContent = `安全信心度：${confidenceRate.toFixed(1)}%（總分 ${totalScore} / 50）。`;
-  });
-
-  const adjustmentReasonablenessForm = document.getElementById("adjustment-reasonableness-calculator");
-  const adjustmentReasonablenessResult = document.getElementById("adjustment-reasonableness-result");
-
-  adjustmentReasonablenessForm.addEventListener("input", () => {
-    const agreeValue = adjustmentReasonablenessForm.elements.agree.value;
-    const evaluatedValue = adjustmentReasonablenessForm.elements.evaluated.value;
-
-    if (agreeValue === "" || evaluatedValue === "") {
-      adjustmentReasonablenessResult.textContent = "輸入認同人數及實際評估人數即可計算比例。";
-      return;
-    }
-
-    const agreeCount = Number(agreeValue);
-    const evaluatedCount = Number(evaluatedValue);
-    if (
-      !Number.isInteger(agreeCount) ||
-      !Number.isInteger(evaluatedCount) ||
-      evaluatedCount <= 0 ||
-      evaluatedCount > 5 ||
-      agreeCount < 0 ||
-      agreeCount > evaluatedCount
-    ) {
-      adjustmentReasonablenessResult.textContent = "請確認人數為 0–5 的整數，且認同人數不可多於實際評估人數。";
-      return;
-    }
-
-    const agreementRate = (agreeCount / evaluatedCount) * 100;
-    adjustmentReasonablenessResult.textContent =
-      `調整建議認同比例：${agreementRate.toFixed(1)}%（${agreeCount} / ${evaluatedCount} 人）。`;
-  });
-</script>
-
 <section class="roadmap-section" aria-labelledby="roadmap-title">
-  <h2 id="roadmap-title">從中大健身房出發，打造健康永續 AI 校園生態</h2>
+  <h2 id="roadmap-title">產品發展規劃</h2>
+  <p class="muted">以下為預定方向，會依校內器材盤點、內容審閱與試用結果調整；不代表已完成或已建立合作。</p>
   <div class="grid three phase-grid">
     <article class="card phase-card">
-      <span class="tag">Phase 1｜目前 MVP</span>
-      <h3>核心器材原型與 5 人試用</h3>
-      <p>完成 2–3 項器材教學與課表原型，邀請 5 位使用者實際試用，依量化指標收集體驗回饋。</p>
+      <span class="tag">Phase 1｜規劃中</span>
+      <h3>核心器材教學與試用驗證</h3>
+      <p>依校內盤點選定 2–3 項器材，完成教學內容並安排合格人員審閱，再邀請 5 位中央大學同學試用及匿名回饋。</p>
     </article>
     <article class="card phase-card">
-      <span class="tag">Phase 2｜全校擴充</span>
-      <h3>全器材庫與趨勢追蹤</h3>
-      <p>逐步擴充健身房器材教學，加入長期趨勢追蹤；不以單日體重判定使用者的成效。</p>
+      <span class="tag">Phase 2｜後續評估</span>
+      <h3>依需求擴充內容</h3>
+      <p>核心教學與試用驗證後，再依使用需求和審閱資源評估擴充器材或趨勢摘要；不以單日體重判定成效。</p>
     </article>
     <article class="card phase-card">
-      <span class="tag">Phase 3｜校務合作</span>
-      <h3>體育室審閱與新生推廣</h3>
-      <p>攜手體育室與體適能中心審閱內容，並推廣新生運動，讓安全運動融入校園生活。</p>
+      <span class="tag">Phase 3｜合作洽詢</span>
+      <h3>評估校園合作可能</h3>
+      <p>待核心內容與試用流程確認後，規劃洽詢體育室與體適能中心，討論內容審閱及新生推廣的可能性。</p>
     </article>
   </div>
 </section>

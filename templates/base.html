@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}NCU 健身器材指南{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -15,7 +14,7 @@
         <a href="{{ url_for('index') }}">器材查詢</a>
         <a href="{{ url_for('identify') }}">拍照輔助辨識</a>
         <a href="{{ url_for('plan') }}">產生課表</a>
-        <a href="{{ url_for('pilot_feedback') }}">五人試用回饋</a>
+        <a href="{{ url_for('plan_history') }}">課表歷史</a>
         <a href="{{ url_for('index') }}#metrics-roadmap">試用指標與路線圖</a>
       </nav>
     </div>
@@ -28,13 +27,6 @@
   </div>
 
   <main class="container">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        {% for category, message in messages %}
-        <div class="notice {{ category }}" role="{% if category == 'danger' %}alert{% else %}status{% endif %}">{{ message }}</div>
-        {% endfor %}
-      {% endif %}
-    {% endwith %}
     {% block content %}{% endblock %}
   </main>
 
@@ -44,6 +36,15 @@
       <p>有傷病、懷孕、慢性病或特殊健康狀況者，開始或調整訓練前應諮詢合格專業人士。</p>
     </div>
   </footer>
-  {% block page_scripts %}{% endblock %}
+  <script>
+    const navigationEntry = performance.getEntriesByType("navigation")[0];
+    const equipmentSearchPath = "{{ url_for('index') }}";
+    if (navigationEntry && navigationEntry.type === "reload" && window.location.pathname !== equipmentSearchPath) {
+      const leavePage = window.confirm("確定要離開目前頁面並返回器材查詢嗎？");
+      if (leavePage) {
+        window.location.replace(equipmentSearchPath);
+      }
+    }
+  </script>
 </body>
 </html>

@@ -1,32 +1,50 @@
-import json
 import os
-import sqlite3
-from datetime import datetime
+import secrets
 
-from flask import Flask, flash, render_template, request, redirect, url_for, session
+from flask import Flask, current_app, g, jsonify, render_template, request, redirect, url_for, session
 
 from equipment_data import EQUIPMENT, get_equipment_by_id, search_equipment
+from plan_history import (
+    RETENTION_DAYS,
+    delete_plan_history,
+    get_plan_history,
+    save_plan_history,
+)
 from plan_generator import PlanInput, apply_adjustment, generate_plan, suggest_adjustment
 
 app = Flask(__name__)
 app.secret_key = "dev-only-mvp-secret"
-app.config["WORKOUT_LOG_DATABASE"] = os.path.join(app.instance_path, "workout_logs.sqlite3")
+app.config["PLAN_HISTORY_DATABASE"] = os.path.join(app.instance_path, "plan_history.sqlite3")
 
-TRIAL_CODES = ("P01", "P02", "P03", "P04", "P05")
-DIFFICULTY_LABELS = {
-    "just_right": "剛好",
-    "too_easy": "太輕鬆",
-    "too_hard": "太吃力",
-}
-COMPLETION_REASON_LABELS = {
-    "equipment_not_found": "找不到器材",
-    "equipment_unavailable": "器材不可用",
-    "instructions_unclear": "說明不清楚",
-    "time_insufficient": "時間不夠",
-    "movement_too_difficult": "動作太難",
-    "stopped_for_discomfort": "因不適停止（不記錄細節）",
-    "other": "其他",
-}
+PLAN_HISTORY_COOKIE = "ncu_plan_history_id"
+
+
+@app.before_request
+def assign_plan_history_id():
+    g.plan_history_id = request.cookies.get(PLAN_HISTORY_COOKIE) or secrets.token_urlsafe(32)
+
+
+@app.after_request
+def persist_plan_history_id(response):
+    response.set_cookie(
+        PLAN_HISTORY_COOKIE,
+        g.plan_history_id,
+        max_age=RETENTION_DAYS * 24 * 60 * 60,
+        httponly=True,
+        secure=request.is_secure,
+        samesite="Lax",
+    )
+    return response
+
+
+def _save_plan_history(plan: dict, event_type: str = "generated") -> None:
+    history_plan = {key: value for key, value in plan.items() if key != "limitations_note"}
+    save_plan_history(
+        current_app.config["PLAN_HISTORY_DATABASE"],
+        g.plan_history_id,
+        history_plan,
+        event_type,
+    )
 
 
 @app.context_processor
@@ -37,101 +55,13 @@ def inject_globals():
     }
 
 
-def _initialize_workout_log_database():
-    database_path = app.config["WORKOUT_LOG_DATABASE"]
-    os.makedirs(os.path.dirname(database_path), exist_ok=True)
-    with sqlite3.connect(database_path) as connection:
-        connection.row_factory = sqlite3.Row
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS workout_logs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                trial_code TEXT NOT NULL,
-                recorded_at TEXT NOT NULL,
-                session_day TEXT NOT NULL,
-                planned_exercises INTEGER NOT NULL,
-                completed_exercises INTEGER NOT NULL,
-                difficulty TEXT NOT NULL,
-                completion_reasons TEXT NOT NULL DEFAULT '[]'
-            )
-            """
-        )
-        columns = {
-            row["name"]
-            for row in connection.execute("PRAGMA table_info(workout_logs)")
-        }
-        if "completion_reasons" not in columns:
-            connection.execute(
-                "ALTER TABLE workout_logs ADD COLUMN completion_reasons TEXT NOT NULL DEFAULT '[]'"
-            )
-
-
-def _get_workout_logs(trial_code: str) -> list[dict]:
-    if trial_code not in TRIAL_CODES:
-        return []
-
-    _initialize_workout_log_database()
-    database_path = app.config["WORKOUT_LOG_DATABASE"]
-    with sqlite3.connect(database_path) as connection:
-        connection.row_factory = sqlite3.Row
-        rows = connection.execute(
-            """
-            SELECT recorded_at, session_day, planned_exercises,
-                   completed_exercises, difficulty, completion_reasons
-            FROM workout_logs
-            WHERE trial_code = ?
-            ORDER BY id DESC
-            LIMIT 20
-            """,
-            (trial_code,),
-        ).fetchall()
-
-    logs = []
-    for row in rows:
-        log = dict(row)
-        log["completion_reasons"] = [
-            COMPLETION_REASON_LABELS[reason]
-            for reason in json.loads(log["completion_reasons"])
-        ]
-        planned = log["planned_exercises"]
-        completed = log["completed_exercises"]
-        log["completion_percent"] = round(completed / planned * 100) if planned else 0
-        log["status"] = (
-            "完整完成" if planned > 0 and completed == planned
-            else "部分完成" if completed > 0
-            else "未完成"
-        )
-        logs.append(log)
-    return logs
-
-
-def _workout_log_template_context():
-    trial_code = session.get("trial_code", "")
-    return {
-        "trial_code": trial_code,
-        "trial_codes": TRIAL_CODES,
-        "difficulty_labels": DIFFICULTY_LABELS,
-        "workout_logs": _get_workout_logs(trial_code),
-    }
-
-
 @app.get("/")
 def index():
     query = request.args.get("q", "").strip()
     muscle = request.args.get("muscle", "").strip()
-    purpose = request.args.get("purpose", "").strip()
-    results = search_equipment(query=query, muscle_group=muscle, training_purpose=purpose)
+    results = search_equipment(query=query, muscle_group=muscle)
     muscles = sorted({m for item in EQUIPMENT for m in item["muscle_groups"]})
-    purposes = sorted({p for item in EQUIPMENT for p in item["training_purposes"]})
-    return render_template(
-        "index.html",
-        query=query,
-        muscle=muscle,
-        purpose=purpose,
-        results=results,
-        muscles=muscles,
-        purposes=purposes,
-    )
+    return render_template("index.html", query=query, muscle=muscle, results=results, muscles=muscles)
 
 
 @app.get("/equipment/<equipment_id>")
@@ -146,40 +76,56 @@ def equipment_detail(equipment_id: str):
 def identify():
     """Low-risk photo assist: never auto-confirm an uncertain identification."""
     if request.method == "GET":
-        return render_template("identify.html", suggestion=None, confidence=None, filename=None)
+        result = session.pop("identify_result", {})
+        return render_template(
+            "identify.html",
+            suggestion=result.get("suggestion"),
+            confidence=result.get("confidence"),
+            filename=result.get("filename"),
+            error=result.get("error"),
+        )
 
     file = request.files.get("photo")
     if not file or not file.filename:
-        return render_template("identify.html", suggestion=None, confidence="none", filename=None, error="請選擇一張器材照片。")
+        session["identify_result"] = {
+            "suggestion": None,
+            "confidence": "none",
+            "filename": None,
+            "error": "請選擇一張器材照片。",
+        }
+        return redirect(url_for("identify"))
     if not file.mimetype or not file.mimetype.startswith("image/"):
-        return render_template(
-            "identify.html",
-            suggestion=None,
-            confidence="none",
-            filename=None,
-            error="檔案格式不是圖片，請重新選擇器材照片。",
-        )
+        session["identify_result"] = {
+            "suggestion": None,
+            "confidence": "none",
+            "filename": None,
+            "error": "檔案格式不是圖片，請重新選擇器材照片。",
+        }
+        return redirect(url_for("identify"))
 
-    return render_template(
-        "identify.html",
-        suggestion=None,
-        confidence="low",
-        filename=file.filename,
-        error=None,
-    )
+    session["identify_result"] = {
+        "suggestion": None,
+        "confidence": "low",
+        "filename": file.filename,
+        "error": None,
+    }
+    return redirect(url_for("identify"))
 
 
 @app.route("/plan", methods=["GET", "POST"])
 def plan():
     if request.method == "GET":
+        form_data = dict(session.get("last_form", {}))
+        equipment_id = request.args.get("equipment", "")
+        if get_equipment_by_id(equipment_id):
+            form_data["equipment"] = [equipment_id]
         return render_template(
             "plan_form.html",
-            form=session.get("last_form", {}),
+            form=form_data,
             generated=session.get("last_plan"),
             feedback_result=session.get("pending_adjustment"),
             feedback=session.get("pending_feedback"),
             applied_message=session.get("adjustment_applied"),
-            **_workout_log_template_context(),
         )
 
     form = request.form
@@ -207,114 +153,16 @@ def plan():
     session["last_plan"] = generated
     session["last_form"] = dict(form)
     session["last_form"]["equipment"] = equipment
+    _save_plan_history(generated)
     session.pop("pending_adjustment", None)
     session.pop("pending_feedback", None)
     session.pop("adjustment_applied", None)
-    return render_template(
-        "plan_form.html",
-        form=session["last_form"],
-        generated=generated,
-        feedback_result=None,
-        applied_message=None,
-        **_workout_log_template_context(),
-    )
-
-
-@app.post("/plan/complete")
-def record_workout_completion():
-    generated = session.get("last_plan")
-    if not generated:
-        flash("請先產生課表，再記錄完成狀況。", "warn")
-        return redirect(url_for("plan"))
-
-    try:
-        session_index = int(request.form.get("session_index", ""))
-    except ValueError:
-        flash("訓練日資料無效，請重新載入課表。", "danger")
-        return redirect(url_for("plan"))
-
-    sessions = generated.get("sessions", [])
-    if session_index < 0 or session_index >= len(sessions):
-        flash("找不到這個訓練日，請重新載入課表。", "danger")
-        return redirect(url_for("plan"))
-
-    session_plan = sessions[session_index]
-    planned_exercises = len(session_plan.get("main", []))
-    if planned_exercises == 0:
-        flash("這個訓練日沒有主要動作，無法建立完成紀錄。", "warn")
-        return redirect(url_for("plan"))
-
-    trial_code = request.form.get("trial_code", "")
-    if trial_code not in TRIAL_CODES:
-        flash("請選擇有效的匿名試用代碼。", "danger")
-        return redirect(url_for("plan"))
-
-    difficulty = request.form.get("difficulty", "")
-    if difficulty not in DIFFICULTY_LABELS:
-        flash("請選擇本次訓練的感受難度。", "danger")
-        return redirect(url_for("plan"))
-
-    completion_reasons = request.form.getlist("completion_reasons")
-    if (
-        len(set(completion_reasons)) != len(completion_reasons)
-        or any(reason not in COMPLETION_REASON_LABELS for reason in completion_reasons)
-    ):
-        flash("完成原因選項無效，請重新選擇。", "danger")
-        return redirect(url_for("plan"))
-
-    raw_indices = request.form.getlist("completed_exercises")
-    try:
-        completed_indices = [int(value) for value in raw_indices]
-    except ValueError:
-        flash("完成動作資料無效，請重新勾選。", "danger")
-        return redirect(url_for("plan"))
-
-    if (
-        len(set(completed_indices)) != len(completed_indices)
-        or any(index < 0 or index >= planned_exercises for index in completed_indices)
-    ):
-        flash("完成動作資料與目前課表不符，請重新勾選。", "danger")
-        return redirect(url_for("plan"))
-
-    completed_exercises = len(completed_indices)
-    recorded_at = datetime.now().astimezone().isoformat(timespec="seconds")
-    _initialize_workout_log_database()
-    database_path = app.config["WORKOUT_LOG_DATABASE"]
-    with sqlite3.connect(database_path) as connection:
-        connection.execute(
-            """
-            INSERT INTO workout_logs (
-                trial_code, recorded_at, session_day, planned_exercises,
-                completed_exercises, difficulty, completion_reasons
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                trial_code,
-                recorded_at,
-                session_plan["day"],
-                planned_exercises,
-                completed_exercises,
-                difficulty,
-                json.dumps(completion_reasons),
-            ),
-        )
-
-    session["trial_code"] = trial_code
-    status = "完整完成" if completed_exercises == planned_exercises else (
-        "部分完成" if completed_exercises else "未完成"
-    )
-    flash(
-        f"已保存 {session_plan['day']} 紀錄：{status} "
-        f"（{completed_exercises}/{planned_exercises} 個主要動作）。",
-        "success",
-    )
     return redirect(url_for("plan"))
 
 
 @app.post("/plan/feedback")
 def plan_feedback():
     generated = session.get("last_plan")
-    form = session.get("last_form", {})
     if not generated:
         return redirect(url_for("plan"))
 
@@ -329,15 +177,7 @@ def plan_feedback():
     session["pending_adjustment"] = feedback_result
     session["pending_feedback"] = feedback
     session.pop("adjustment_applied", None)
-    return render_template(
-        "plan_form.html",
-        form=form,
-        generated=generated,
-        feedback_result=feedback_result,
-        feedback=feedback,
-        applied_message=None,
-        **_workout_log_template_context(),
-    )
+    return redirect(url_for("plan"))
 
 
 @app.post("/plan/adjustment")
@@ -351,6 +191,7 @@ def plan_adjustment():
             session["last_plan"], session.get("pending_feedback", {})
         )
         session["adjustment_applied"] = session["last_plan"]["adjustment_note"]
+        _save_plan_history(session["last_plan"], "adjusted")
     elif decision == "keep":
         session["adjustment_applied"] = "已保留原課表，尚未套用任何調整。"
     else:
@@ -361,9 +202,33 @@ def plan_adjustment():
     return redirect(url_for("plan"))
 
 
-@app.get("/pilot-feedback")
-def pilot_feedback():
-    return render_template("pilot_feedback.html")
+@app.get("/plan/history")
+def plan_history():
+    history = get_plan_history(
+        current_app.config["PLAN_HISTORY_DATABASE"],
+        g.plan_history_id,
+    )
+    return render_template("plan_history.html", history=history)
+
+
+@app.get("/plan/history/export")
+def export_plan_history():
+    history = get_plan_history(
+        current_app.config["PLAN_HISTORY_DATABASE"],
+        g.plan_history_id,
+    )
+    response = jsonify({"retention_days": RETENTION_DAYS, "records": history})
+    response.headers["Content-Disposition"] = 'attachment; filename="plan-history.json"'
+    return response
+
+
+@app.post("/plan/history/delete")
+def remove_plan_history():
+    delete_plan_history(
+        current_app.config["PLAN_HISTORY_DATABASE"],
+        g.plan_history_id,
+    )
+    return redirect(url_for("plan_history"))
 
 
 @app.get("/health")

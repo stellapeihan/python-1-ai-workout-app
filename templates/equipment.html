@@ -39,14 +39,16 @@
   <p><strong>呼吸提示：</strong>{{ item.breathing }}</p>
 
   <h3>常見錯誤與避免方式</h3>
-  <table>
-    <thead><tr><th>常見錯誤</th><th>避免方式</th></tr></thead>
-    <tbody>
-      {% for m in item.common_mistakes %}
-      <tr><td>{{ m.mistake }}</td><td>{{ m.fix }}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="table-scroll" role="region" aria-label="常見錯誤與避免方式" tabindex="0">
+    <table>
+      <thead><tr><th>常見錯誤</th><th>避免方式</th></tr></thead>
+      <tbody>
+        {% for m in item.common_mistakes %}
+        <tr><td>{{ m.mistake }}</td><td>{{ m.fix }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 
   <h3>安全注意事項與停止警訊</h3>
   <div class="notice danger">
@@ -63,7 +65,7 @@
   </ul>
 
   <div class="actions">
-    <a class="btn" href="{{ url_for('plan') }}">用這個器材產生課表</a>
+    <a class="btn" href="{{ url_for('plan', equipment=item.id) }}">用這個器材產生課表</a>
   </div>
 </article>
 {% endblock %}

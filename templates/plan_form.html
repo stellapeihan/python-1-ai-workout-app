@@ -92,13 +92,9 @@
   <p><strong>暖身</strong></p>
   <ul class="list-clean">{% for w in session_plan.warmup %}<li>{{ w }}</li>{% endfor %}</ul>
 
-  {% if session_plan.main %}
-  <form method="post" action="{{ url_for('record_workout_completion') }}">
-    <input type="hidden" name="session_index" value="{{ loop.index0 }}">
-    <h4>匿名試用完成紀錄</h4>
-    <p class="meta">這是五人試用用的動作完成紀錄，與下方只保存在瀏覽器的個人訓練紀錄分開。請勿填姓名或敏感健康資料。</p>
-    <table>
-      <thead><tr><th>動作</th><th>目標肌群</th><th>組數/次數或時間</th><th>休息</th><th>重量/負荷原則</th><th>替代動作</th><th>教學</th><th>本次完成</th></tr></thead>
+  <div class="table-scroll" role="region" aria-label="課表動作明細" tabindex="0">
+    <table class="plan-table">
+      <thead><tr><th>動作</th><th>目標肌群</th><th>組數/次數或時間</th><th>休息</th><th>重量/負荷原則</th><th>替代動作</th><th>教學</th></tr></thead>
       <tbody>
         {% for ex in session_plan.main %}
         <tr>
@@ -109,85 +105,22 @@
           <td>{{ ex.load_principle }}</td>
           <td>{{ ex.alternative }}</td>
           <td><a href="{{ ex.demo_link }}">查看器材指南</a></td>
-          <td><label class="inline-check"><input type="checkbox" name="completed_exercises" value="{{ loop.index0 }}">完成所有組數</label></td>
         </tr>
         {% endfor %}
+        {% if not session_plan.main %}
+        <tr><td colspan="7">主要動作已暫停；請勿繼續引起不適的動作。</td></tr>
+        {% endif %}
       </tbody>
     </table>
-
-    <div class="row">
-      <div>
-        <label for="trial_code_{{ loop.index0 }}">匿名試用代碼</label>
-        <select id="trial_code_{{ loop.index0 }}" name="trial_code" required>
-          <option value="">請選擇 P01–P05</option>
-          {% for code in trial_codes %}
-          <option value="{{ code }}" {% if code == trial_code %}selected{% endif %}>{{ code }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div>
-        <label for="difficulty_{{ loop.index0 }}">本次感受難度</label>
-        <select id="difficulty_{{ loop.index0 }}" name="difficulty" required>
-          <option value="">請選擇</option>
-          <option value="just_right">剛好</option>
-          <option value="too_easy">太輕鬆</option>
-          <option value="too_hard">太吃力</option>
-        </select>
-      </div>
-    </div>
-    <fieldset class="fieldset">
-      <legend>未完成或卡住的原因（選填，可複選）</legend>
-      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="equipment_not_found">找不到器材</label>
-      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="equipment_unavailable">器材不可用</label>
-      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="instructions_unclear">說明不清楚</label>
-      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="time_insufficient">時間不夠</label>
-      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="movement_too_difficult">動作太難</label>
-      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="stopped_for_discomfort">因不適停止（不記錄細節）</label>
-      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="other">其他</label>
-      <p class="meta">不需填寫病史、姓名或其他症狀細節。</p>
-    </fieldset>
-    <p class="meta">勾選本次完成所有組數的主要動作後儲存。只有完成所有主要動作才計為完整完成；紀錄僅包含試用代碼、完成數量、難度及選填原因類別，寫入應用程式的 SQLite 資料庫。</p>
-    <div class="actions"><button type="submit">儲存本次完成紀錄</button></div>
-  </form>
-  {% else %}
-  <div class="notice danger">主要動作已暫停；請勿繼續引起不適的動作，因此不建立完成紀錄。</div>
-  {% endif %}
+  </div>
 
   <p><strong>收操</strong></p>
   <ul class="list-clean">{% for c in session_plan.cooldown %}<li>{{ c }}</li>{% endfor %}</ul>
-  <button type="button" class="log-session-button" data-session="{{ session_plan.day }} - {{ session_plan.focus }}">記錄這次訓練</button>
   {% endfor %}
 
   <h3>漸進與一般注意事項</h3>
   <ul class="list-clean">{% for n in generated.general_notes %}<li>{{ n }}</li>{% endfor %}</ul>
 </section>
-
-{% if trial_code %}
-<section class="card" style="margin-top:24px;">
-  <h2>{{ trial_code }} 的課表完成紀錄</h2>
-  <p class="meta">以下只顯示目前試用代碼的最近 20 筆紀錄。試用代碼用於去識別化分析，不是登入憑證。</p>
-  {% if workout_logs %}
-  <table>
-    <thead><tr><th>紀錄時間</th><th>訓練日</th><th>主要動作完成數</th><th>完成率</th><th>狀態</th><th>感受難度</th><th>遇到的困難</th></tr></thead>
-    <tbody>
-      {% for log in workout_logs %}
-      <tr>
-        <td>{{ log.recorded_at }}</td>
-        <td>{{ log.session_day }}</td>
-        <td>{{ log.completed_exercises }}/{{ log.planned_exercises }}</td>
-        <td>{{ log.completion_percent }}%</td>
-        <td>{{ log.status }}</td>
-        <td>{{ difficulty_labels[log.difficulty] }}</td>
-        <td>{% if log.completion_reasons %}{{ log.completion_reasons|join("、") }}{% else %}—{% endif %}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <p>目前沒有此試用代碼的完成紀錄。</p>
-  {% endif %}
-</section>
-{% endif %}
 
 <section class="card" style="margin-top:24px;">
   <h2>訓練後回饋與保守調整</h2>
@@ -246,103 +179,4 @@
   {% endif %}
 </section>
 {% endif %}
-
-<section id="trainingLog" class="card training-log" data-weekly-target="{{ form.get('days_per_week', 2) }}">
-  <h2>訓練紀錄與每週進度</h2>
-  <p class="meta">這是個人訓練紀錄，僅儲存在目前瀏覽器，不會上傳。完成的訓練才會計入每週訓練日；可選填操作信心與建議合理度，協助檢視使用體驗。</p>
-  <div class="training-summary" aria-live="polite">
-    <p id="weeklyProgressText" class="meta"></p>
-    <div class="progress-track" role="progressbar" aria-label="每週訓練進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <div id="weeklyProgressBar" class="progress-fill"></div>
-    </div>
-    <p id="trainingStats" class="meta"></p>
-  </div>
-
-  <form id="trainingLogForm">
-    <div class="row">
-      <div>
-        <label for="logDate">訓練日期</label>
-        <input id="logDate" name="date" type="date" required>
-      </div>
-      <div>
-        <label for="logActivity">訓練內容</label>
-        <input id="logActivity" name="activity" type="text" required maxlength="100" value="一般訓練">
-      </div>
-      <div>
-        <label for="logMinutes">訓練時間（分鐘）</label>
-        <input id="logMinutes" name="minutes" type="number" min="1" max="300" required>
-      </div>
-      <div>
-        <label for="logStatus">完成狀況</label>
-        <select id="logStatus" name="status">
-          <option value="completed">完成</option>
-          <option value="partial">部分完成</option>
-          <option value="skipped">未完成</option>
-        </select>
-      </div>
-    </div>
-    <div class="row">
-      <div>
-        <label for="logExercise">主要動作或器材（選填）</label>
-        <input id="logExercise" name="exercise" type="text" maxlength="100" placeholder="例如：腿推機">
-      </div>
-      <div>
-        <label for="logWeight">重量（公斤，選填）</label>
-        <input id="logWeight" name="weight" type="number" min="0" max="500" step="0.5">
-      </div>
-      <div>
-        <label for="logSets">組數（選填）</label>
-        <input id="logSets" name="sets" type="number" min="1" max="50">
-      </div>
-      <div>
-        <label for="logReps">次數或時間（選填）</label>
-        <input id="logReps" name="reps" type="text" maxlength="30" placeholder="例如：8-12 次 / 30 秒">
-      </div>
-      <div>
-        <label for="logDifficulty">主觀難度（1–5，選填）</label>
-        <select id="logDifficulty" name="difficulty">
-          <option value="">不評分</option>
-          <option value="1">1 - 非常輕鬆</option>
-          <option value="2">2 - 輕鬆</option>
-          <option value="3">3 - 適中</option>
-          <option value="4">4 - 困難</option>
-          <option value="5">5 - 非常困難</option>
-        </select>
-      </div>
-    </div>
-    <div class="row">
-      <div>
-        <label for="logConfidence">操作信心（1–5，選填）</label>
-        <select id="logConfidence" name="confidence">
-          <option value="">不評分</option>
-          <option value="1">1 - 沒信心</option>
-          <option value="2">2</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
-          <option value="5">5 - 很有信心</option>
-        </select>
-      </div>
-      <div>
-        <label for="logSuggestionRating">建議合理度（1–5，選填）</label>
-        <select id="logSuggestionRating" name="suggestionRating">
-          <option value="">不評分</option>
-          <option value="1">1 - 不合理</option>
-          <option value="2">2</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
-          <option value="5">5 - 很合理</option>
-        </select>
-      </div>
-    </div>
-    <label for="logNotes">備註（選填）</label>
-    <textarea id="logNotes" name="notes" maxlength="500" placeholder="記錄器材調整、替代動作或訓練感受"></textarea>
-    <div class="actions">
-      <button id="saveTrainingLog" type="button">儲存訓練紀錄</button>
-    </div>
-    <p id="trainingLogStatus" class="meta" role="status" aria-live="polite"></p>
-  </form>
-
-  <h3>最近紀錄</h3>
-  <ul id="trainingLogList" class="log-list"></ul>
-</section>
 {% endblock %}

@@ -166,21 +166,13 @@ def get_equipment_by_id(equipment_id: str):
     return next((item for item in EQUIPMENT if item["id"] == equipment_id), None)
 
 
-def search_equipment(query: str = "", muscle_group: str = "", training_purpose: str = ""):
-    query = (query or "").strip().casefold()
+def search_equipment(query: str = "", muscle_group: str = ""):
+    query = (query or "").strip().lower()
     muscle_group = (muscle_group or "").strip()
-    training_purpose = (training_purpose or "").strip()
     results = []
     for item in EQUIPMENT:
-        searchable_text = [
-            item["name"],
-            *item["aliases"],
-            *item["muscle_groups"],
-            *item["training_purposes"],
-        ]
-        query_hit = not query or any(query in text.casefold() for text in searchable_text)
+        name_hit = not query or query in item["name"].lower() or any(query in alias.lower() for alias in item["aliases"])
         muscle_hit = not muscle_group or muscle_group in item["muscle_groups"]
-        purpose_hit = not training_purpose or training_purpose in item["training_purposes"]
-        if query_hit and muscle_hit and purpose_hit:
+        if name_hit and muscle_hit:
             results.append(item)
     return results

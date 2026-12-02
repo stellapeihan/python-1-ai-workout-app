@@ -1,5 +1,5 @@
-import json
 import sqlite3
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 
 import pytest
@@ -13,7 +13,7 @@ def client(tmp_path):
     flask_app.config.update(
         TESTING=True,
         SECRET_KEY="test-secret",
-        WORKOUT_LOG_DATABASE=str(tmp_path / "workout_logs.sqlite3"),
+        PLAN_HISTORY_DATABASE=str(tmp_path / "plan_history.sqlite3"),
     )
     with flask_app.test_client() as client:
         yield client
@@ -26,9 +26,6 @@ def test_index_shows_equipment(client):
     assert "啞鈴" in body
     assert "腿推機" in body
     assert "滑輪下拉機" in body
-    assert 'id="searchTimeStatus"' in body
-    assert 'name="purpose"' in body
-    assert "第一次進健身房？先照這三步" in body
 
 
 def test_index_shows_trial_metrics_and_roadmap(client):
@@ -38,60 +35,14 @@ def test_index_shows_trial_metrics_and_roadmap(client):
     assert resp.status_code == 200
     for metric in ("搜尋效率", "課表可執行度", "安全信心度", "調整合理性"):
         assert metric in body
-    for phase in ("Phase 1", "Phase 2", "Phase 3"):
+    for phase in ("Phase 1｜規劃中", "Phase 2｜後續評估", "Phase 3｜合作洽詢"):
         assert phase in body
-    assert "5 位使用者" in body
-    assert "2–3 項器材教學與課表原型" in body
+    assert "尚未完成實地試用" in body
+    assert "匿名與資料最小化" in body
+    assert "5 位中央大學同學" in body
+    assert "2–3 項器材" in body
     assert "不以單日體重判定" in body
     assert "體育室與體適能中心" in body
-
-
-def test_search_efficiency_calculator_is_available(client):
-    resp = client.get("/")
-    body = resp.get_data(as_text=True)
-
-    assert resp.status_code == 200
-    assert 'id="search-time-before"' in body
-    assert 'id="search-time-after"' in body
-    assert 'id="search-efficiency-result"' in body
-    assert "搜尋時間縮短" in body
-    assert "搜尋耗時增加" in body
-
-
-def test_plan_completion_calculator_is_available(client):
-    resp = client.get("/")
-    body = resp.get_data(as_text=True)
-
-    assert resp.status_code == 200
-    assert 'id="completed-plan-users"' in body
-    assert 'id="plan-completion-result"' in body
-    assert "第一份個人化課表完成率" in body
-
-
-def test_safety_confidence_calculator_is_available(client):
-    resp = client.get("/")
-    body = resp.get_data(as_text=True)
-
-    assert resp.status_code == 200
-    assert 'id="safety-confidence-calculator"' in body
-    assert 'id="operation-confidence-1"' in body
-    assert 'id="process-understanding-5"' in body
-    assert 'id="safety-confidence-result"' in body
-    assert "安全信心度：" in body
-    assert "總分 ${totalScore} / 50" in body
-
-
-def test_adjustment_reasonableness_calculator_is_available(client):
-    resp = client.get("/")
-    body = resp.get_data(as_text=True)
-
-    assert resp.status_code == 200
-    assert 'id="adjustment-reasonableness-calculator"' in body
-    assert 'id="adjustment-agree-count"' in body
-    assert 'id="adjustment-evaluated-count"' in body
-    assert 'id="adjustment-reasonableness-result"' in body
-    assert "認同人數不可多於實際評估人數" in body
-    assert "調整建議認同比例" in body
 
 
 def test_search_by_name(client):
@@ -102,22 +53,6 @@ def test_search_by_name(client):
     assert "/equipment/leg_press" not in body
     assert "/equipment/lat_pulldown" not in body
 
-
-def test_search_by_training_purpose(client):
-    resp = client.get("/?purpose=建立運動習慣")
-    body = resp.get_data(as_text=True)
-    assert resp.status_code == 200
-    assert "/equipment/dumbbell" in body
-    assert "/equipment/leg_press" not in body
-    assert "/equipment/lat_pulldown" not in body
-
-
-def test_search_query_matches_muscle_and_purpose(client):
-    body = client.get("/?q=背部").get_data(as_text=True)
-    assert "/equipment/lat_pulldown" in body
-    assert "/equipment/leg_press" not in body
-
-
 def test_equipment_detail_has_safety_and_review(client):
     resp = client.get("/equipment/dumbbell")
     assert resp.status_code == 200
@@ -126,6 +61,16 @@ def test_equipment_detail_has_safety_and_review(client):
     assert "示範草稿 - 尚未經專業審閱" in body
     assert "停止訓練" in body or "立即停止" in body
     assert "替代" in body
+    assert "/plan?equipment=dumbbell" in body
+
+
+def test_equipment_link_prefills_plan_equipment(client):
+    resp = client.get("/plan?equipment=leg_press")
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert 'value="leg_press" checked' in body
+    assert 'value="dumbbell" checked' not in body
 
 
 def test_equipment_not_found(client):
@@ -140,7 +85,7 @@ def test_identify_get(client):
 
 
 def test_identify_post_without_file(client):
-    resp = client.post("/identify", data={})
+    resp = client.post("/identify", data={}, follow_redirects=True)
     assert resp.status_code == 200
     assert "請選擇一張器材照片" in resp.get_data(as_text=True)
 
@@ -148,7 +93,7 @@ def test_identify_post_without_file(client):
 def test_identify_upload_uses_low_risk_fallback_and_manual_choices(client):
     resp = client.post("/identify", data={
         "photo": (BytesIO(b"image-bytes"), "dumbbell.jpg", "image/jpeg"),
-    }, content_type="multipart/form-data")
+    }, content_type="multipart/form-data", follow_redirects=True)
     body = resp.get_data(as_text=True)
     assert resp.status_code == 200
     assert "無法高信心辨識" in body
@@ -161,7 +106,7 @@ def test_identify_upload_uses_low_risk_fallback_and_manual_choices(client):
 def test_identify_rejects_non_image_upload(client):
     resp = client.post("/identify", data={
         "photo": (BytesIO(b"not-an-image"), "notes.txt", "text/plain"),
-    }, content_type="multipart/form-data")
+    }, content_type="multipart/form-data", follow_redirects=True)
     assert "檔案格式不是圖片" in resp.get_data(as_text=True)
 
 
@@ -177,61 +122,36 @@ def test_plan_generation_route(client):
         "limitations": "",
         "review_period": "",
     })
-    assert resp.status_code == 200
-    body = resp.get_data(as_text=True)
+    assert resp.status_code == 302
+    plan_page = client.get(resp.headers["Location"])
+    body = plan_page.get_data(as_text=True)
     assert "你的基礎課表" in body
     assert "不保證特定成果" in body
     assert "立即停止" in body
-    assert "訓練紀錄與每週進度" in body
-    assert "記錄這次訓練" in body
-    assert 'id="logWeight"' in body
-    assert 'id="logSets"' in body
-    assert 'id="logReps"' in body
-    assert 'id="logDifficulty"' in body
 
 
-def test_pilot_feedback_page_renders_anonymous_evaluation_form(client):
-    resp = client.get("/pilot-feedback")
-    body = resp.get_data(as_text=True)
-
-    assert resp.status_code == 200
-    assert "五人試用回饋" in body
-    assert "P1–P5" in body
-    assert "不填姓名或健康資料" in body
-    assert 'id="pilotFeedbackForm"' in body
-    assert 'id="exportPilotFeedback"' in body
-    assert 'id="pilotFeedbackRows"' in body
-    assert "pilot_feedback.js" in body
-
-
-def test_workout_completion_is_saved_and_shown_in_history(client):
+def test_plan_history_is_browser_scoped_and_excludes_limitations(client):
     client.post("/plan", data={
         "goal": "habit",
         "experience": "beginner",
         "days_per_week": "2",
         "minutes_per_session": "30",
-        "equipment": ["dumbbell", "leg_press", "lat_pulldown"],
+        "equipment": ["dumbbell"],
+        "limitations": "膝蓋不適",
     })
-    with client.session_transaction() as session_data:
-        planned_exercises = len(session_data["last_plan"]["sessions"][0]["main"])
-    assert planned_exercises > 0
 
-    response = client.post("/plan/complete", data={
-        "session_index": "0",
-        "trial_code": "P01",
-        "difficulty": "just_right",
-        "completed_exercises": [str(index) for index in range(planned_exercises)],
-    }, follow_redirects=True)
-    body = response.get_data(as_text=True)
+    history_response = client.get("/plan/history")
+    body = history_response.get_data(as_text=True)
+    assert history_response.status_code == 200
+    assert "建立運動習慣課表" in body
+    assert "膝蓋不適" not in body
 
-    assert response.status_code == 200
-    assert "完整完成" in body
-    assert f"{planned_exercises}/{planned_exercises}" in body
-    assert "100%" in body
-    assert "P01 的課表完成紀錄" in body
+    with flask_app.test_client() as another_browser:
+        other_history = another_browser.get("/plan/history").get_data(as_text=True)
+    assert "最近 90 天還沒有課表歷史" in other_history
 
 
-def test_workout_completion_rejects_unknown_trial_code(client):
+def test_plan_history_expires_after_90_days_and_supports_export_and_delete(client):
     client.post("/plan", data={
         "goal": "habit",
         "experience": "beginner",
@@ -239,68 +159,26 @@ def test_workout_completion_rejects_unknown_trial_code(client):
         "minutes_per_session": "30",
         "equipment": ["dumbbell"],
     })
+    export_response = client.get("/plan/history/export")
+    assert export_response.mimetype == "application/json"
+    assert "attachment" in export_response.headers["Content-Disposition"]
+    exported_history = export_response.get_json()
+    assert exported_history["retention_days"] == 90
+    assert exported_history["records"][0]["plan"]["goal"] == "建立運動習慣"
 
-    response = client.post("/plan/complete", data={
-        "session_index": "0",
-        "trial_code": "P06",
-        "difficulty": "just_right",
-        "completed_exercises": ["0"],
-    }, follow_redirects=True)
-
-    assert "請選擇有效的匿名試用代碼" in response.get_data(as_text=True)
-
-
-def test_workout_completion_saves_reason_categories_and_migrates_existing_db(client):
-    database_path = flask_app.config["WORKOUT_LOG_DATABASE"]
-    with sqlite3.connect(database_path) as connection:
+    history_cookie = client.get_cookie("ncu_plan_history_id")
+    old_timestamp = (datetime.now(timezone.utc) - timedelta(days=91)).isoformat(
+        timespec="seconds"
+    )
+    with sqlite3.connect(flask_app.config["PLAN_HISTORY_DATABASE"]) as connection:
         connection.execute(
-            """
-            CREATE TABLE workout_logs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                trial_code TEXT NOT NULL,
-                recorded_at TEXT NOT NULL,
-                session_day TEXT NOT NULL,
-                planned_exercises INTEGER NOT NULL,
-                completed_exercises INTEGER NOT NULL,
-                difficulty TEXT NOT NULL
-            )
-            """
+            "UPDATE plan_history SET created_at = ? WHERE browser_id = ?",
+            (old_timestamp, history_cookie.value),
         )
 
-    client.post("/plan", data={
-        "goal": "habit",
-        "experience": "beginner",
-        "days_per_week": "2",
-        "minutes_per_session": "30",
-        "equipment": ["dumbbell", "leg_press", "lat_pulldown"],
-    })
-    with client.session_transaction() as session_data:
-        planned_exercises = len(session_data["last_plan"]["sessions"][0]["main"])
-    assert planned_exercises > 0
+    history_page = client.get("/plan/history")
+    assert "最近 90 天還沒有課表歷史" in history_page.get_data(as_text=True)
 
-    response = client.post("/plan/complete", data={
-        "session_index": "0",
-        "trial_code": "P02",
-        "difficulty": "too_hard",
-        "completion_reasons": ["equipment_unavailable", "instructions_unclear"],
-    }, follow_redirects=True)
-
-    assert response.status_code == 200
-    assert "器材不可用、說明不清楚" in response.get_data(as_text=True)
-    with sqlite3.connect(database_path) as connection:
-        columns = {
-            row[1] for row in connection.execute("PRAGMA table_info(workout_logs)")
-        }
-        saved_reasons = connection.execute(
-            "SELECT completion_reasons FROM workout_logs WHERE trial_code = ?",
-            ("P02",),
-        ).fetchone()[0]
-
-    assert "completion_reasons" in columns
-    assert json.loads(saved_reasons) == ["equipment_unavailable", "instructions_unclear"]
-
-
-def test_workout_completion_rejects_unknown_reason(client):
     client.post("/plan", data={
         "goal": "habit",
         "experience": "beginner",
@@ -308,15 +186,10 @@ def test_workout_completion_rejects_unknown_reason(client):
         "minutes_per_session": "30",
         "equipment": ["dumbbell"],
     })
-
-    response = client.post("/plan/complete", data={
-        "session_index": "0",
-        "trial_code": "P01",
-        "difficulty": "just_right",
-        "completion_reasons": ["medical_details"],
-    }, follow_redirects=True)
-
-    assert "完成原因選項無效" in response.get_data(as_text=True)
+    delete_response = client.post("/plan/history/delete")
+    assert delete_response.status_code == 302
+    empty_history = client.get(delete_response.headers["Location"])
+    assert "最近 90 天還沒有課表歷史" in empty_history.get_data(as_text=True)
 
 
 def test_plan_generator_limitations_note():
@@ -364,7 +237,7 @@ def test_adjustment_only_changes_plan_after_user_confirms(client):
         "minutes_per_session": "30",
         "equipment": ["dumbbell", "leg_press", "lat_pulldown"],
     })
-    assert plan_response.status_code == 200
+    assert plan_response.status_code == 302
     with client.session_transaction() as session_data:
         original_sets = session_data["last_plan"]["sessions"][0]["main"][0]["sets"]
         assert original_sets == 2
@@ -376,7 +249,9 @@ def test_adjustment_only_changes_plan_after_user_confirms(client):
         "equipment_change": "same",
         "discomfort": "",
     })
-    assert "確認套用調整建議" in feedback_response.get_data(as_text=True)
+    assert feedback_response.status_code == 302
+    feedback_page = client.get(feedback_response.headers["Location"])
+    assert "確認套用調整建議" in feedback_page.get_data(as_text=True)
     with client.session_transaction() as session_data:
         assert session_data["last_plan"]["sessions"][0]["main"][0]["sets"] == original_sets
         assert "pending_adjustment" in session_data
@@ -391,6 +266,9 @@ def test_adjustment_only_changes_plan_after_user_confirms(client):
     plan_page = client.get("/plan").get_data(as_text=True)
     assert "已依確認的回饋套用保守調整" in plan_page
     assert "1 組" in plan_page
+    history_page = client.get("/plan/history").get_data(as_text=True)
+    assert "新產生" in history_page
+    assert "使用者確認調整" in history_page
 
 
 def test_keeping_original_plan_discards_pending_adjustment(client):
