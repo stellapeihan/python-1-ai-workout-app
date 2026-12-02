@@ -1,4 +1,5 @@
 from io import BytesIO
+import sqlite3
 
 import pytest
 
@@ -41,6 +42,247 @@ def test_index_shows_trial_metrics_and_roadmap(client):
     assert "2–3 項器材教學與課表原型" in body
     assert "不以單日體重判定" in body
     assert "體育室與體適能中心" in body
+
+
+def test_roadmap_email_forms_require_authorized_bulk_lists(client):
+    body = client.get("/").get_data(as_text=True)
+
+    assert 'name="recipients"' in body
+    assert body.count('name="dispatch_token"') == 2
+    assert "已授權收件人 Email 名單" in body
+    assert "最多 1000 人" in body
+    assert "先預覽收件數與內容，再由管理者確認寄送" in body
+
+
+def test_phase_one_feedback_is_saved_without_identifying_user(client):
+    response = client.post(
+        "/feedback",
+        data={"feedback": "希望新增更多器材使用教學。"},
+        follow_redirects=True,
+    )
+    database_path = flask_app.config["WORKOUT_LOG_DATABASE"]
+    with sqlite3.connect(database_path) as connection:
+        rows = connection.execute(
+            "SELECT feedback FROM phase_feedback"
+        ).fetchall()
+
+    assert response.status_code == 200
+    assert "謝謝提供意見，已匿名保存" in response.get_data(as_text=True)
+    assert rows == [("希望新增更多器材使用教學。",)]
+
+
+def test_phase_one_feedback_rejects_empty_and_overlong_messages(client):
+    client.post("/feedback", data={"feedback": "有效意見"})
+    empty_response = client.post("/feedback", data={"feedback": "   "})
+    long_response = client.post("/feedback", data={"feedback": "意" * 1001})
+
+    assert empty_response.status_code == 302
+    assert long_response.status_code == 302
+    with sqlite3.connect(flask_app.config["WORKOUT_LOG_DATABASE"]) as connection:
+        count = connection.execute("SELECT COUNT(*) FROM phase_feedback").fetchone()[0]
+    assert count == 1
+
+
+@pytest.mark.parametrize(
+    ("phase", "topic", "expected_subject"),
+    [
+        ("facility", "新增飛輪", "中大健身房設施擴充通知：新增飛輪"),
+        ("student_invitation", "新生體驗活動", "邀請參加中央大學健身房活動：新生體驗活動"),
+    ],
+)
+def test_roadmap_email_preview_shows_authorized_bulk_recipient_count(
+    client, monkeypatch, phase, topic, expected_subject
+):
+    monkeypatch.setenv("MAIL_DISPATCH_TOKEN", "test-dispatch-token")
+
+    def fail_if_smtp_used(*args, **kwargs):
+        raise AssertionError("Preview must not send email")
+
+    monkeypatch.setattr("app.smtplib.SMTP", fail_if_smtp_used)
+    response = client.post(
+        "/roadmap/email-preview",
+        data={
+            "phase": phase,
+            "topic": topic,
+            "recipients": "student1@example.edu\nstudent2@example.edu",
+            "dispatch_token": "test-dispatch-token",
+        },
+    )
+    body = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert expected_subject in body
+    assert "收件人數：</strong>2 人" in body
+    assert "st***1@example.edu" in body
+    assert "確認並群發" in body
+    assert "BCC 隱藏" in body
+
+
+def test_roadmap_email_preview_rejects_invalid_recipient_and_bad_token(
+    client, monkeypatch
+):
+    monkeypatch.setenv("MAIL_DISPATCH_TOKEN", "test-dispatch-token")
+    response = client.post(
+        "/roadmap/email-preview",
+        data={
+            "phase": "facility",
+            "topic": "新增飛輪",
+            "recipients": "not-an-email",
+            "dispatch_token": "test-dispatch-token",
+        },
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert "名單中有無效的 Email 地址" in response.get_data(as_text=True)
+
+    bad_token_response = client.post(
+        "/roadmap/email-preview",
+        data={
+            "phase": "facility",
+            "topic": "新增飛輪",
+            "recipients": "student@example.edu",
+            "dispatch_token": "wrong-token",
+        },
+        follow_redirects=True,
+    )
+    assert "管理者寄送驗證碼錯誤" in bad_token_response.get_data(as_text=True)
+
+
+def test_bulk_email_sends_only_after_explicit_confirmation_and_uses_bcc(
+    client, monkeypatch
+):
+    monkeypatch.setenv("MAIL_DISPATCH_TOKEN", "test-dispatch-token")
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.edu")
+    monkeypatch.setenv("SMTP_PORT", "587")
+    monkeypatch.setenv("SMTP_USERNAME", "sender@example.edu")
+    monkeypatch.setenv("SMTP_PASSWORD", "test-password")
+    monkeypatch.setenv("SMTP_FROM", "sender@example.edu")
+    smtp_calls = []
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout):
+            smtp_calls.append(self)
+            self.host = host
+            self.port = port
+            self.timeout = timeout
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def ehlo(self):
+            pass
+
+        def starttls(self, context):
+            pass
+
+        def login(self, username, password):
+            assert username == "sender@example.edu"
+            assert password == "test-password"
+
+        def send_message(self, message, from_addr, to_addrs):
+            self.message = message
+            self.from_addr = from_addr
+            self.to_addrs = to_addrs
+            return {}
+
+    monkeypatch.setattr("app.smtplib.SMTP", FakeSMTP)
+    recipients = "student1@example.edu\nstudent2@example.edu\nstudent1@example.edu"
+    preview_response = client.post(
+        "/roadmap/email-preview",
+        data={
+            "phase": "facility",
+            "topic": "新增飛輪",
+            "recipients": recipients,
+            "dispatch_token": "test-dispatch-token",
+        },
+    )
+    assert preview_response.status_code == 200
+    assert smtp_calls == []
+
+    send_response = client.post(
+        "/roadmap/email-send",
+        data={
+            "phase": "facility",
+            "topic": "新增飛輪",
+            "recipients": recipients,
+            "dispatch_token": "test-dispatch-token",
+            "authorized": "yes",
+        },
+    )
+    body = send_response.get_data(as_text=True)
+
+    assert send_response.status_code == 200
+    assert "郵件服務已接受寄送給 2 位收件人" in body
+    assert len(smtp_calls) == 1
+    assert smtp_calls[0].to_addrs == [
+        "student1@example.edu",
+        "student2@example.edu",
+    ]
+    assert smtp_calls[0].message["To"] == "Undisclosed recipients"
+    assert smtp_calls[0].message["Bcc"] is None
+
+
+def test_bulk_email_requires_authorization_and_enforces_batch_limit(
+    client, monkeypatch
+):
+    monkeypatch.setenv("MAIL_DISPATCH_TOKEN", "test-dispatch-token")
+    recipients = "\n".join(
+        f"student{index}@example.edu" for index in range(1001)
+    )
+    response = client.post(
+        "/roadmap/email-preview",
+        data={
+            "phase": "facility",
+            "topic": "新增飛輪",
+            "recipients": recipients,
+            "dispatch_token": "test-dispatch-token",
+        },
+        follow_redirects=True,
+    )
+    assert "每批最多可寄送給 1000 位收件人" in response.get_data(as_text=True)
+
+    unconfirmed_response = client.post(
+        "/roadmap/email-send",
+        data={
+            "phase": "facility",
+            "topic": "新增飛輪",
+            "recipients": "student@example.edu",
+            "dispatch_token": "test-dispatch-token",
+        },
+        follow_redirects=True,
+    )
+    assert "請確認你有權聯絡名單中的所有收件人" in (
+        unconfirmed_response.get_data(as_text=True)
+    )
+
+
+def test_bulk_email_reports_missing_smtp_configuration(client, monkeypatch):
+    monkeypatch.setenv("MAIL_DISPATCH_TOKEN", "test-dispatch-token")
+    for setting in (
+        "SMTP_HOST",
+        "SMTP_USERNAME",
+        "SMTP_PASSWORD",
+        "SMTP_FROM",
+    ):
+        monkeypatch.delenv(setting, raising=False)
+
+    response = client.post(
+        "/roadmap/email-send",
+        data={
+            "phase": "student_invitation",
+            "topic": "新生體驗活動",
+            "recipients": "student@example.edu",
+            "dispatch_token": "test-dispatch-token",
+            "authorized": "yes",
+        },
+        follow_redirects=True,
+    )
+
+    assert "尚未設定郵件寄送環境變數" in response.get_data(as_text=True)
 
 
 def test_search_efficiency_calculator_is_available(client):

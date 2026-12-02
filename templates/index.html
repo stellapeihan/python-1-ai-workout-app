@@ -256,16 +256,46 @@
       <span class="tag">Phase 1｜目前 MVP</span>
       <h3>核心器材原型與 5 人試用</h3>
       <p>完成 2–3 項器材教學與課表原型，邀請 5 位使用者實際試用，依量化指標收集體驗回饋。</p>
+      <h4>試用意見箱</h4>
+      <form id="phase-feedback" method="post" action="{{ url_for('submit_phase_feedback') }}">
+        <label for="phase-feedback-text">匿名提供意見（最多 1000 字）</label>
+        <textarea id="phase-feedback-text" name="feedback" maxlength="1000" required></textarea>
+        <button type="submit">送出意見</button>
+      </form>
     </article>
     <article class="card phase-card">
       <span class="tag">Phase 2｜全校擴充</span>
       <h3>全器材庫與趨勢追蹤</h3>
       <p>逐步擴充健身房器材教學，加入長期趨勢追蹤；不以單日體重判定使用者的成效。</p>
+      <h4>設施擴充通知 Email 群發</h4>
+      <form method="post" action="{{ url_for('roadmap_email_preview') }}">
+        <input type="hidden" name="phase" value="facility">
+        <label for="facility-notice-topic">擴充設施名稱</label>
+        <input id="facility-notice-topic" name="topic" type="text" maxlength="100" required>
+        <label for="facility-notice-recipients">已授權收件人 Email 名單（每行一個，最多 1000 人）</label>
+        <textarea id="facility-notice-recipients" name="recipients" maxlength="260000" required></textarea>
+        <label for="facility-notice-token">管理者寄送驗證碼</label>
+        <input id="facility-notice-token" name="dispatch_token" type="password" autocomplete="new-password" required>
+        <button type="submit">預覽設施通知</button>
+      </form>
+      <p class="meta">先預覽收件數與內容，再由管理者確認寄送；地址以 BCC 隱藏，且不會保存。</p>
     </article>
     <article class="card phase-card">
       <span class="tag">Phase 3｜校務合作</span>
       <h3>體育室審閱與新生推廣</h3>
       <p>攜手體育室與體適能中心審閱內容，並推廣新生運動，讓安全運動融入校園生活。</p>
+      <h4>新生健身房邀請 Email 群發</h4>
+      <form method="post" action="{{ url_for('roadmap_email_preview') }}">
+        <input type="hidden" name="phase" value="student_invitation">
+        <label for="student-invitation-topic">活動名稱</label>
+        <input id="student-invitation-topic" name="topic" type="text" maxlength="100" required>
+        <label for="student-invitation-recipients">已授權收件人 Email 名單（每行一個，最多 1000 人）</label>
+        <textarea id="student-invitation-recipients" name="recipients" maxlength="260000" required></textarea>
+        <label for="student-invitation-token">管理者寄送驗證碼</label>
+        <input id="student-invitation-token" name="dispatch_token" type="password" autocomplete="new-password" required>
+        <button type="submit">預覽新生邀請</button>
+      </form>
+      <p class="meta">先預覽收件數與內容，再由管理者確認寄送；地址以 BCC 隱藏，且不會保存。</p>
     </article>
   </div>
 </section>

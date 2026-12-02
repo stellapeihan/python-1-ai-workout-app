@@ -1,6 +1,12 @@
+import hmac
 import os
+import re
+import smtplib
+import ssl
 import sqlite3
 from datetime import datetime
+from email.message import EmailMessage
+from email.utils import parseaddr
 
 from flask import Flask, flash, render_template, request, redirect, url_for, session
 
@@ -12,11 +18,20 @@ app.secret_key = "dev-only-mvp-secret"
 app.config["WORKOUT_LOG_DATABASE"] = os.path.join(app.instance_path, "workout_logs.sqlite3")
 
 TRIAL_CODES = ("P01", "P02", "P03", "P04", "P05")
+MAX_BULK_RECIPIENTS = 1000
 DIFFICULTY_LABELS = {
     "just_right": "剛好",
     "too_easy": "太輕鬆",
     "too_hard": "太吃力",
 }
+
+
+class EmailConfigurationError(ValueError):
+    pass
+
+
+class RecipientListError(ValueError):
+    pass
 
 
 @app.context_processor
@@ -44,6 +59,133 @@ def _initialize_workout_log_database():
             )
             """
         )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS phase_feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                submitted_at TEXT NOT NULL,
+                feedback TEXT NOT NULL
+            )
+            """
+        )
+
+
+def _is_valid_email_address(address: str) -> bool:
+    _, parsed_address = parseaddr(address)
+    local_part, separator, domain = address.partition("@")
+    return (
+        parsed_address == address
+        and bool(separator and local_part and domain)
+        and "." in domain
+        and not domain.startswith(".")
+        and not domain.endswith(".")
+        and not any(character.isspace() for character in address)
+        and len(address) <= 254
+    )
+
+
+def _parse_recipient_list(raw_recipients: str) -> list[str]:
+    recipients = [
+        address.strip()
+        for address in re.split(r"[\s,;]+", raw_recipients)
+        if address.strip()
+    ]
+    if not recipients:
+        raise RecipientListError("請輸入至少一個已授權的收件地址。")
+    if len(recipients) > MAX_BULK_RECIPIENTS:
+        raise RecipientListError(
+            f"每批最多可寄送給 {MAX_BULK_RECIPIENTS} 位收件人。"
+        )
+    if any(not _is_valid_email_address(address) for address in recipients):
+        raise RecipientListError("名單中有無效的 Email 地址，請修正後再預覽。")
+
+    unique_recipients = []
+    seen = set()
+    for recipient in recipients:
+        normalized = recipient.casefold()
+        if normalized not in seen:
+            unique_recipients.append(recipient)
+            seen.add(normalized)
+    return unique_recipients
+
+
+def _mask_recipient(address: str) -> str:
+    local_part, _, domain = address.partition("@")
+    visible_part = (
+        f"{local_part[:2]}***{local_part[-1:]}"
+        if len(local_part) > 2
+        else f"{local_part[:1]}***"
+    )
+    return f"{visible_part}@{domain}"
+
+
+def _email_content(phase: str, topic: str) -> tuple[str, str]:
+    if phase == "facility":
+        return (
+            f"中大健身房設施擴充通知：{topic}",
+            (
+                f"您好，中央大學健身房已擴充設施「{topic}」。\n\n"
+                "歡迎查看器材指南及相關安全提醒，並依場館公告確認設施開放資訊。"
+            ),
+        )
+    if phase == "student_invitation":
+        return (
+            f"邀請參加中央大學健身房活動：{topic}",
+            (
+                f"您好，誠摯邀請您參加「{topic}」。\n\n"
+                "請依中央大學體育室與體適能中心公告確認活動及場館資訊，"
+                "並遵守現場使用規範。"
+            ),
+        )
+    raise ValueError("找不到指定的通知類型。")
+
+
+def _send_email(recipients: list[str], subject: str, body: str) -> int:
+    required_settings = ("SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM")
+    missing_settings = [name for name in required_settings if not os.environ.get(name)]
+    if missing_settings:
+        raise EmailConfigurationError(
+            "尚未設定郵件寄送環境變數：" + ", ".join(missing_settings)
+        )
+
+    sender = os.environ["SMTP_FROM"].strip()
+    if not _is_valid_email_address(sender):
+        raise EmailConfigurationError("SMTP_FROM 不是有效的寄件 Email 地址。")
+    try:
+        port = int(os.environ.get("SMTP_PORT", "587"))
+    except ValueError as error:
+        raise EmailConfigurationError("SMTP_PORT 必須是有效的連接埠數字。") from error
+    if not 1 <= port <= 65535:
+        raise EmailConfigurationError("SMTP_PORT 必須介於 1 到 65535。")
+
+    message = EmailMessage()
+    message["From"] = sender
+    message["To"] = "Undisclosed recipients"
+    message["Subject"] = subject
+    message.set_content(body)
+
+    timeout = 15
+    if os.environ.get("SMTP_USE_SSL", "").lower() in {"1", "true", "yes"}:
+        with smtplib.SMTP_SSL(
+            os.environ["SMTP_HOST"],
+            port,
+            timeout=timeout,
+            context=ssl.create_default_context(),
+        ) as smtp:
+            smtp.login(os.environ["SMTP_USERNAME"], os.environ["SMTP_PASSWORD"])
+            refused = smtp.send_message(
+                message, from_addr=sender, to_addrs=recipients
+            )
+    else:
+        with smtplib.SMTP(os.environ["SMTP_HOST"], port, timeout=timeout) as smtp:
+            smtp.ehlo()
+            smtp.starttls(context=ssl.create_default_context())
+            smtp.ehlo()
+            smtp.login(os.environ["SMTP_USERNAME"], os.environ["SMTP_PASSWORD"])
+            refused = smtp.send_message(
+                message, from_addr=sender, to_addrs=recipients
+            )
+    return len(refused)
 
 
 def _get_workout_logs(trial_code: str) -> list[dict]:
@@ -107,6 +249,129 @@ def index():
         results=results,
         muscles=muscles,
         purposes=purposes,
+    )
+
+
+@app.post("/feedback")
+def submit_phase_feedback():
+    feedback = request.form.get("feedback", "").strip()
+    if not feedback:
+        flash("請先輸入意見內容。", "warn")
+        return redirect(url_for("index") + "#phase-feedback")
+    if len(feedback) > 1000:
+        flash("意見內容最多 1000 個字元。", "danger")
+        return redirect(url_for("index") + "#phase-feedback")
+
+    _initialize_workout_log_database()
+    database_path = app.config["WORKOUT_LOG_DATABASE"]
+    submitted_at = datetime.now().astimezone().isoformat(timespec="seconds")
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            "INSERT INTO phase_feedback (submitted_at, feedback) VALUES (?, ?)",
+            (submitted_at, feedback),
+        )
+
+    flash("謝謝提供意見，已匿名保存。", "success")
+    return redirect(url_for("index") + "#phase-feedback")
+
+
+@app.post("/roadmap/email-preview")
+def roadmap_email_preview():
+    phase = request.form.get("phase", "")
+    raw_recipients = request.form.get("recipients", "")
+    dispatch_token = request.form.get("dispatch_token", "")
+    topic = request.form.get("topic", "").strip()
+    expected_token = os.environ.get("MAIL_DISPATCH_TOKEN", "")
+    if not expected_token:
+        flash("實際寄信尚未啟用，請先設定 MAIL_DISPATCH_TOKEN。", "danger")
+        return redirect(url_for("index") + "#metrics-roadmap")
+    if not hmac.compare_digest(dispatch_token, expected_token):
+        flash("管理者寄送驗證碼錯誤。", "danger")
+        return redirect(url_for("index") + "#metrics-roadmap")
+    try:
+        recipients = _parse_recipient_list(raw_recipients)
+    except RecipientListError as error:
+        flash(str(error), "danger")
+        return redirect(url_for("index") + "#metrics-roadmap")
+    if not topic or len(topic) > 100:
+        flash("請輸入 1 至 100 個字元的設施或活動名稱。", "danger")
+        return redirect(url_for("index") + "#metrics-roadmap")
+
+    if any(character in topic for character in "\r\n"):
+        flash("設施或活動名稱不可包含換行字元。", "danger")
+        return redirect(url_for("index") + "#metrics-roadmap")
+    try:
+        subject, body = _email_content(phase, topic)
+    except ValueError as error:
+        flash(str(error), "danger")
+        return redirect(url_for("index") + "#metrics-roadmap")
+
+    return render_template(
+        "email_preview.html",
+        email_preview={
+            "phase": phase,
+            "topic": topic,
+            "recipients": recipients,
+            "masked_recipients": [_mask_recipient(address) for address in recipients[:10]],
+            "subject": subject,
+            "body": body,
+        },
+    )
+
+
+@app.post("/roadmap/email-send")
+def roadmap_email_send():
+    phase = request.form.get("phase", "")
+    raw_recipients = request.form.get("recipients", "")
+    dispatch_token = request.form.get("dispatch_token", "")
+    topic = request.form.get("topic", "").strip()
+    authorized = request.form.get("authorized") == "yes"
+    expected_token = os.environ.get("MAIL_DISPATCH_TOKEN", "")
+    if not expected_token:
+        flash("實際寄信尚未啟用，請先設定 MAIL_DISPATCH_TOKEN。", "danger")
+        return redirect(url_for("index") + "#metrics-roadmap")
+    if not hmac.compare_digest(dispatch_token, expected_token):
+        flash("管理者寄送驗證碼錯誤。", "danger")
+        return redirect(url_for("index") + "#metrics-roadmap")
+    if not authorized:
+        flash("請確認你有權聯絡名單中的所有收件人。", "danger")
+        return redirect(url_for("index") + "#metrics-roadmap")
+    try:
+        recipients = _parse_recipient_list(raw_recipients)
+    except RecipientListError as error:
+        flash(str(error), "danger")
+        return redirect(url_for("index") + "#metrics-roadmap")
+    if not topic or len(topic) > 100 or any(character in topic for character in "\r\n"):
+        flash("請輸入有效的 1 至 100 個字元設施或活動名稱。", "danger")
+        return redirect(url_for("index") + "#metrics-roadmap")
+    try:
+        subject, body = _email_content(phase, topic)
+    except ValueError as error:
+        flash(str(error), "danger")
+        return redirect(url_for("index") + "#metrics-roadmap")
+
+    try:
+        refused_count = _send_email(recipients, subject, body)
+    except EmailConfigurationError as error:
+        flash(str(error), "danger")
+        return redirect(url_for("index") + "#metrics-roadmap")
+    except (OSError, smtplib.SMTPException):
+        app.logger.exception("SMTP email delivery failed")
+        flash(
+            "寄送結果無法確認，請先查看郵件服務的寄件紀錄，避免重複群發。",
+            "danger",
+        )
+        return redirect(url_for("index") + "#metrics-roadmap")
+
+    return render_template(
+        "email_sent.html",
+        email_sent={
+            "recipient_count": len(recipients),
+            "sent_count": len(recipients) - refused_count,
+            "refused_count": refused_count,
+            "subject": subject,
+            "body": body,
+        },
     )
 
 

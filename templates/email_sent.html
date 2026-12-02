@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Email 寄送結果 - NCU 健身器材指南{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Email 寄送結果</h1>
+  {% if email_sent.refused_count == 0 %}
+  <div class="notice" role="status">
+    郵件服務已接受寄送給 {{ email_sent.sent_count }} 位收件人。
+  </div>
+  {% else %}
+  <div class="notice warn" role="status">
+    郵件服務已接受 {{ email_sent.sent_count }} 位，並拒絕 {{ email_sent.refused_count }} 位收件人；請檢查地址後再處理遭拒名單。
+  </div>
+  {% endif %}
+  <p><strong>主旨：</strong>{{ email_sent.subject }}</p>
+  <pre class="email-preview-body">{{ email_sent.body }}</pre>
+  <p class="meta">收件地址未保存；收件人之間不會看到彼此的 Email 地址。</p>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('index') }}#metrics-roadmap">返回路線圖</a>
+  </div>
+</section>
+{% endblock %}
