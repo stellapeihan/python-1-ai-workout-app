@@ -36,27 +36,40 @@ def equipment_detail(equipment_id: str):
 def identify():
     """Low-risk photo assist: never auto-confirm an uncertain identification."""
     if request.method == "GET":
-        return render_template("identify.html", suggestion=None, confidence=None, filename=None)
+        result = session.pop("identify_result", {})
+        return render_template(
+            "identify.html",
+            suggestion=result.get("suggestion"),
+            confidence=result.get("confidence"),
+            filename=result.get("filename"),
+            error=result.get("error"),
+        )
 
     file = request.files.get("photo")
     if not file or not file.filename:
-        return render_template("identify.html", suggestion=None, confidence="none", filename=None, error="請選擇一張器材照片。")
+        session["identify_result"] = {
+            "suggestion": None,
+            "confidence": "none",
+            "filename": None,
+            "error": "請選擇一張器材照片。",
+        }
+        return redirect(url_for("identify"))
     if not file.mimetype or not file.mimetype.startswith("image/"):
-        return render_template(
-            "identify.html",
-            suggestion=None,
-            confidence="none",
-            filename=None,
-            error="檔案格式不是圖片，請重新選擇器材照片。",
-        )
+        session["identify_result"] = {
+            "suggestion": None,
+            "confidence": "none",
+            "filename": None,
+            "error": "檔案格式不是圖片，請重新選擇器材照片。",
+        }
+        return redirect(url_for("identify"))
 
-    return render_template(
-        "identify.html",
-        suggestion=None,
-        confidence="low",
-        filename=file.filename,
-        error=None,
-    )
+    session["identify_result"] = {
+        "suggestion": None,
+        "confidence": "low",
+        "filename": file.filename,
+        "error": None,
+    }
+    return redirect(url_for("identify"))
 
 
 @app.route("/plan", methods=["GET", "POST"])
@@ -103,13 +116,7 @@ def plan():
     session.pop("pending_adjustment", None)
     session.pop("pending_feedback", None)
     session.pop("adjustment_applied", None)
-    return render_template(
-        "plan_form.html",
-        form=session["last_form"],
-        generated=generated,
-        feedback_result=None,
-        applied_message=None,
-    )
+    return redirect(url_for("plan"))
 
 
 @app.post("/plan/feedback")

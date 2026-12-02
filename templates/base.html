@@ -35,5 +35,11 @@
       <p>有傷病、懷孕、慢性病或特殊健康狀況者，開始或調整訓練前應諮詢合格專業人士。</p>
     </div>
   </footer>
+  <script>
+    const navigationEntry = performance.getEntriesByType("navigation")[0];
+    if (navigationEntry && navigationEntry.type === "reload" && window.location.pathname !== "{{ url_for('index') }}") {
+      window.location.replace("{{ url_for('index') }}");
+    }
+  </script>
 </body>
 </html>

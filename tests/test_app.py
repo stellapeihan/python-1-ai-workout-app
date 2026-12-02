@@ -77,7 +77,7 @@ def test_identify_get(client):
 
 
 def test_identify_post_without_file(client):
-    resp = client.post("/identify", data={})
+    resp = client.post("/identify", data={}, follow_redirects=True)
     assert resp.status_code == 200
     assert "請選擇一張器材照片" in resp.get_data(as_text=True)
 
@@ -85,7 +85,7 @@ def test_identify_post_without_file(client):
 def test_identify_upload_uses_low_risk_fallback_and_manual_choices(client):
     resp = client.post("/identify", data={
         "photo": (BytesIO(b"image-bytes"), "dumbbell.jpg", "image/jpeg"),
-    }, content_type="multipart/form-data")
+    }, content_type="multipart/form-data", follow_redirects=True)
     body = resp.get_data(as_text=True)
     assert resp.status_code == 200
     assert "無法高信心辨識" in body
@@ -98,7 +98,7 @@ def test_identify_upload_uses_low_risk_fallback_and_manual_choices(client):
 def test_identify_rejects_non_image_upload(client):
     resp = client.post("/identify", data={
         "photo": (BytesIO(b"not-an-image"), "notes.txt", "text/plain"),
-    }, content_type="multipart/form-data")
+    }, content_type="multipart/form-data", follow_redirects=True)
     assert "檔案格式不是圖片" in resp.get_data(as_text=True)
 
 
@@ -114,8 +114,9 @@ def test_plan_generation_route(client):
         "limitations": "",
         "review_period": "",
     })
-    assert resp.status_code == 200
-    body = resp.get_data(as_text=True)
+    assert resp.status_code == 302
+    plan_page = client.get(resp.headers["Location"])
+    body = plan_page.get_data(as_text=True)
     assert "你的基礎課表" in body
     assert "不保證特定成果" in body
     assert "立即停止" in body
@@ -166,7 +167,7 @@ def test_adjustment_only_changes_plan_after_user_confirms(client):
         "minutes_per_session": "30",
         "equipment": ["dumbbell", "leg_press", "lat_pulldown"],
     })
-    assert plan_response.status_code == 200
+    assert plan_response.status_code == 302
     with client.session_transaction() as session_data:
         original_sets = session_data["last_plan"]["sessions"][0]["main"][0]["sets"]
         assert original_sets == 2
