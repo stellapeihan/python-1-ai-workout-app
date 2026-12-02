@@ -7,8 +7,12 @@ from plan_generator import PlanInput, apply_adjustment, generate_plan, suggest_a
 
 
 @pytest.fixture()
-def client():
-    flask_app.config.update(TESTING=True, SECRET_KEY="test-secret")
+def client(tmp_path):
+    flask_app.config.update(
+        TESTING=True,
+        SECRET_KEY="test-secret",
+        WORKOUT_LOG_DATABASE=str(tmp_path / "workout_logs.sqlite3"),
+    )
     with flask_app.test_client() as client:
         yield client
 
@@ -20,6 +24,8 @@ def test_index_shows_equipment(client):
     assert "啞鈴" in body
     assert "腿推機" in body
     assert "滑輪下拉機" in body
+    assert 'id="searchTimeStatus"' in body
+    assert 'name="purpose"' in body
 
 
 def test_index_shows_trial_metrics_and_roadmap(client):
@@ -79,6 +85,22 @@ def test_search_by_name(client):
     assert "/equipment/dumbbell" in body
     assert "/equipment/leg_press" not in body
     assert "/equipment/lat_pulldown" not in body
+
+
+def test_search_by_training_purpose(client):
+    resp = client.get("/?purpose=建立運動習慣")
+    body = resp.get_data(as_text=True)
+    assert resp.status_code == 200
+    assert "/equipment/dumbbell" in body
+    assert "/equipment/leg_press" not in body
+    assert "/equipment/lat_pulldown" not in body
+
+
+def test_search_query_matches_muscle_and_purpose(client):
+    body = client.get("/?q=背部").get_data(as_text=True)
+    assert "/equipment/lat_pulldown" in body
+    assert "/equipment/leg_press" not in body
+
 
 def test_equipment_detail_has_safety_and_review(client):
     resp = client.get("/equipment/dumbbell")
@@ -144,6 +166,53 @@ def test_plan_generation_route(client):
     assert "你的基礎課表" in body
     assert "不保證特定成果" in body
     assert "立即停止" in body
+    assert "訓練紀錄與每週進度" in body
+    assert "記錄這次訓練" in body
+
+
+def test_workout_completion_is_saved_and_shown_in_history(client):
+    client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell", "leg_press", "lat_pulldown"],
+    })
+    with client.session_transaction() as session_data:
+        planned_exercises = len(session_data["last_plan"]["sessions"][0]["main"])
+
+    response = client.post("/plan/complete", data={
+        "session_index": "0",
+        "trial_code": "P01",
+        "difficulty": "just_right",
+        "completed_exercises": [str(index) for index in range(planned_exercises)],
+    }, follow_redirects=True)
+    body = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert "完整完成" in body
+    assert f"{planned_exercises}/{planned_exercises}" in body
+    assert "100%" in body
+    assert "P01 的課表完成紀錄" in body
+
+
+def test_workout_completion_rejects_unknown_trial_code(client):
+    client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell"],
+    })
+
+    response = client.post("/plan/complete", data={
+        "session_index": "0",
+        "trial_code": "P06",
+        "difficulty": "just_right",
+        "completed_exercises": ["0"],
+    }, follow_redirects=True)
+
+    assert "請選擇有效的匿名試用代碼" in response.get_data(as_text=True)
 
 
 def test_plan_generator_limitations_note():
