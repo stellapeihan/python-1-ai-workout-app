@@ -135,6 +135,15 @@
       <h3>調整合理性</h3>
       <p>了解使用者是否認同調整建議保守，且不會增加訓練負荷。</p>
       <p class="meta"><strong>量化方式：</strong>認同建議的人數 ÷ 實際評估建議的人數 × 100%。</p>
+      <form id="adjustment-reasonableness-calculator">
+        <label for="adjustment-agree-count">認同建議的人數（0–5 人）</label>
+        <input id="adjustment-agree-count" name="agree" type="number" min="0" max="5" step="1" required>
+        <label for="adjustment-evaluated-count">實際評估建議的人數（1–5 人）</label>
+        <input id="adjustment-evaluated-count" name="evaluated" type="number" min="1" max="5" step="1" required>
+        <p id="adjustment-reasonableness-result" class="notice" role="status" aria-live="polite">
+          輸入認同人數及實際評估人數即可計算比例。
+        </p>
+      </form>
     </article>
   </div>
 </section>
@@ -206,6 +215,37 @@
     const totalScore = scores.reduce((sum, score) => sum + score, 0);
     const confidenceRate = (totalScore / (5 * 2 * 5)) * 100;
     safetyConfidenceResult.textContent = `安全信心度：${confidenceRate.toFixed(1)}%（總分 ${totalScore} / 50）。`;
+  });
+
+  const adjustmentReasonablenessForm = document.getElementById("adjustment-reasonableness-calculator");
+  const adjustmentReasonablenessResult = document.getElementById("adjustment-reasonableness-result");
+
+  adjustmentReasonablenessForm.addEventListener("input", () => {
+    const agreeValue = adjustmentReasonablenessForm.elements.agree.value;
+    const evaluatedValue = adjustmentReasonablenessForm.elements.evaluated.value;
+
+    if (agreeValue === "" || evaluatedValue === "") {
+      adjustmentReasonablenessResult.textContent = "輸入認同人數及實際評估人數即可計算比例。";
+      return;
+    }
+
+    const agreeCount = Number(agreeValue);
+    const evaluatedCount = Number(evaluatedValue);
+    if (
+      !Number.isInteger(agreeCount) ||
+      !Number.isInteger(evaluatedCount) ||
+      evaluatedCount <= 0 ||
+      evaluatedCount > 5 ||
+      agreeCount < 0 ||
+      agreeCount > evaluatedCount
+    ) {
+      adjustmentReasonablenessResult.textContent = "請確認人數為 0–5 的整數，且認同人數不可多於實際評估人數。";
+      return;
+    }
+
+    const agreementRate = (agreeCount / evaluatedCount) * 100;
+    adjustmentReasonablenessResult.textContent =
+      `調整建議認同比例：${agreementRate.toFixed(1)}%（${agreeCount} / ${evaluatedCount} 人）。`;
   });
 </script>
 
