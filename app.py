@@ -1,7 +1,7 @@
 ﻿from flask import Flask, render_template, request, redirect, url_for, session
 
 from equipment_data import EQUIPMENT, get_equipment_by_id, search_equipment
-from plan_generator import PlanInput, generate_plan, suggest_adjustment
+from plan_generator import PlanInput, apply_adjustment, generate_plan, suggest_adjustment
 
 app = Flask(__name__)
 app.secret_key = "dev-only-mvp-secret"
@@ -41,23 +41,20 @@ def identify():
     file = request.files.get("photo")
     if not file or not file.filename:
         return render_template("identify.html", suggestion=None, confidence="none", filename=None, error="請選擇一張器材照片。")
-
-    # MVP safe fallback: do not claim visual recognition. Ask user to confirm/search.
-    filename = file.filename
-    suggestion = None
-    confidence = "low"
-    lower = filename.lower()
-    for item in EQUIPMENT:
-        if item["id"] in lower or any(alias.lower() in lower for alias in item["aliases"]):
-            suggestion = item
-            confidence = "medium"
-            break
+    if not file.mimetype or not file.mimetype.startswith("image/"):
+        return render_template(
+            "identify.html",
+            suggestion=None,
+            confidence="none",
+            filename=None,
+            error="檔案格式不是圖片，請重新選擇器材照片。",
+        )
 
     return render_template(
         "identify.html",
-        suggestion=suggestion,
-        confidence=confidence,
-        filename=filename,
+        suggestion=None,
+        confidence="low",
+        filename=file.filename,
         error=None,
     )
 
@@ -65,7 +62,14 @@ def identify():
 @app.route("/plan", methods=["GET", "POST"])
 def plan():
     if request.method == "GET":
-        return render_template("plan_form.html", form={}, generated=None, feedback_result=None)
+        return render_template(
+            "plan_form.html",
+            form=session.get("last_form", {}),
+            generated=session.get("last_plan"),
+            feedback_result=session.get("pending_adjustment"),
+            feedback=session.get("pending_feedback"),
+            applied_message=session.get("adjustment_applied"),
+        )
 
     form = request.form
     try:
@@ -92,7 +96,16 @@ def plan():
     session["last_plan"] = generated
     session["last_form"] = dict(form)
     session["last_form"]["equipment"] = equipment
-    return render_template("plan_form.html", form=session["last_form"], generated=generated, feedback_result=None)
+    session.pop("pending_adjustment", None)
+    session.pop("pending_feedback", None)
+    session.pop("adjustment_applied", None)
+    return render_template(
+        "plan_form.html",
+        form=session["last_form"],
+        generated=generated,
+        feedback_result=None,
+        applied_message=None,
+    )
 
 
 @app.post("/plan/feedback")
@@ -110,7 +123,38 @@ def plan_feedback():
         "discomfort": request.form.get("discomfort", ""),
     }
     feedback_result = suggest_adjustment(feedback)
-    return render_template("plan_form.html", form=form, generated=generated, feedback_result=feedback_result, feedback=feedback)
+    session["pending_adjustment"] = feedback_result
+    session["pending_feedback"] = feedback
+    session.pop("adjustment_applied", None)
+    return render_template(
+        "plan_form.html",
+        form=form,
+        generated=generated,
+        feedback_result=feedback_result,
+        feedback=feedback,
+        applied_message=None,
+    )
+
+
+@app.post("/plan/adjustment")
+def plan_adjustment():
+    if not session.get("last_plan") or not session.get("pending_adjustment"):
+        return redirect(url_for("plan"))
+
+    decision = request.form.get("decision")
+    if decision == "apply":
+        session["last_plan"] = apply_adjustment(
+            session["last_plan"], session.get("pending_feedback", {})
+        )
+        session["adjustment_applied"] = session["last_plan"]["adjustment_note"]
+    elif decision == "keep":
+        session["adjustment_applied"] = "已保留原課表，尚未套用任何調整。"
+    else:
+        return redirect(url_for("plan"))
+
+    session.pop("pending_adjustment", None)
+    session.pop("pending_feedback", None)
+    return redirect(url_for("plan"))
 
 
 @app.get("/health")

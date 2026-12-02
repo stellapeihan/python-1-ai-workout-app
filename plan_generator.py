@@ -7,6 +7,8 @@ assume a user's one-rep max.
 
 from __future__ import annotations
 
+import copy
+import re
 from dataclasses import dataclass
 
 
@@ -282,3 +284,68 @@ def suggest_adjustment(feedback: dict) -> dict:
         "safety_first": safety_first,
         "disclaimer": "調整建議為一般訓練參考，需由你確認後才套用；不構成醫療建議，也不保證成果。",
     }
+
+
+def apply_adjustment(plan: dict, feedback: dict) -> dict:
+    """Apply a confirmed, conservative adjustment and leave the original plan intact."""
+    adjusted = copy.deepcopy(plan)
+    discomfort = (feedback.get("discomfort") or "").strip()
+
+    if discomfort:
+        for session_plan in adjusted["sessions"]:
+            session_plan["main"] = []
+        adjusted["adjustment_note"] = (
+            "已暫停本課表的主要動作。請停止引起不適的動作；若有疼痛、暈眩、胸悶、"
+            "嚴重或持續症狀，請立即停止並尋求醫療協助。"
+        )
+        return adjusted
+
+    difficulty = feedback.get("difficulty", "")
+    completed = feedback.get("completed", "")
+    time_change = feedback.get("time_change", "")
+    equipment_change = feedback.get("equipment_change", "")
+
+    for session_plan in adjusted["sessions"]:
+        exercises = session_plan["main"]
+        if difficulty == "too_hard" or completed in {"partial", "no"}:
+            for exercise in exercises:
+                exercise["sets"] = max(1, exercise["sets"] - 1)
+
+        if difficulty == "too_easy" and completed == "yes":
+            for exercise in exercises:
+                match = re.match(r"(\d+)(?:-(\d+))? 次(.*)", exercise["reps_or_time"])
+                if match:
+                    lower = min(int(match.group(1)) + 1, 11)
+                    upper = match.group(2)
+                    if upper:
+                        upper = str(min(int(upper) + 1, 12))
+                        exercise["reps_or_time"] = f"{lower}-{upper} 次{match.group(3)}"
+                    else:
+                        exercise["reps_or_time"] = f"{lower} 次{match.group(3)}"
+
+        if equipment_change == "no_equipment":
+            bodyweight_alternatives = {
+                "dumbbell": "徒手弓箭步蹲",
+                "leg_press": "徒手深蹲",
+                "lat_pulldown": "毛巾下拉動作模式練習",
+            }
+            for exercise in exercises:
+                previous_name = exercise["name"]
+                exercise["name"] = bodyweight_alternatives.get(
+                    exercise.get("equipment_id"), previous_name
+                )
+                exercise["alternative"] = previous_name
+                exercise["equipment_id"] = "bodyweight"
+                exercise["load_principle"] += " 已改為徒手或低阻力動作，先以可控制的範圍練習。"
+
+        if time_change == "less_time" or completed == "no":
+            session_plan["main"] = exercises[:2]
+            for exercise in session_plan["main"]:
+                exercise["sets"] = min(exercise["sets"], 2)
+            session_plan["duration_minutes"] = min(session_plan["duration_minutes"], 30)
+
+    if equipment_change == "no_equipment":
+        adjusted["equipment"] = ["bodyweight"]
+
+    adjusted["adjustment_note"] = "已依確認的回饋套用保守調整；請依動作品質與身體感受決定是否訓練。"
+    return adjusted

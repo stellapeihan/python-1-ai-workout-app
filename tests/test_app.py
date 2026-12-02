@@ -1,7 +1,9 @@
+from io import BytesIO
+
 import pytest
 
 from app import app as flask_app
-from plan_generator import PlanInput, generate_plan, suggest_adjustment
+from plan_generator import PlanInput, apply_adjustment, generate_plan, suggest_adjustment
 
 
 @pytest.fixture()
@@ -53,6 +55,26 @@ def test_identify_post_without_file(client):
     resp = client.post("/identify", data={})
     assert resp.status_code == 200
     assert "請選擇一張器材照片" in resp.get_data(as_text=True)
+
+
+def test_identify_upload_uses_low_risk_fallback_and_manual_choices(client):
+    resp = client.post("/identify", data={
+        "photo": (BytesIO(b"image-bytes"), "dumbbell.jpg", "image/jpeg"),
+    }, content_type="multipart/form-data")
+    body = resp.get_data(as_text=True)
+    assert resp.status_code == 200
+    assert "無法高信心辨識" in body
+    assert "不會依照片或檔名推測器材" in body
+    assert "我確認是啞鈴" in body
+    assert "我確認是腿推機" in body
+    assert "我確認是滑輪下拉機" in body
+
+
+def test_identify_rejects_non_image_upload(client):
+    resp = client.post("/identify", data={
+        "photo": (BytesIO(b"not-an-image"), "notes.txt", "text/plain"),
+    }, content_type="multipart/form-data")
+    assert "檔案格式不是圖片" in resp.get_data(as_text=True)
 
 
 def test_plan_generation_route(client):
@@ -109,3 +131,70 @@ def test_adjustment_discomfort_is_safety_first():
     assert result["safety_first"] is True
     assert any("停止" in s for s in result["suggestions"])
     assert any("不提供診斷" in s for s in result["suggestions"])
+
+
+def test_adjustment_only_changes_plan_after_user_confirms(client):
+    plan_response = client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell", "leg_press", "lat_pulldown"],
+    })
+    assert plan_response.status_code == 200
+    with client.session_transaction() as session_data:
+        original_sets = session_data["last_plan"]["sessions"][0]["main"][0]["sets"]
+        assert original_sets == 2
+
+    feedback_response = client.post("/plan/feedback", data={
+        "difficulty": "too_hard",
+        "completed": "partial",
+        "time_change": "same",
+        "equipment_change": "same",
+        "discomfort": "",
+    })
+    assert "確認套用調整建議" in feedback_response.get_data(as_text=True)
+    with client.session_transaction() as session_data:
+        assert session_data["last_plan"]["sessions"][0]["main"][0]["sets"] == original_sets
+        assert "pending_adjustment" in session_data
+
+    applied_response = client.post("/plan/adjustment", data={"decision": "apply"})
+    assert applied_response.status_code == 302
+    with client.session_transaction() as session_data:
+        updated_plan = session_data["last_plan"]
+        assert updated_plan["sessions"][0]["main"][0]["sets"] == 1
+        assert "pending_adjustment" not in session_data
+
+    plan_page = client.get("/plan").get_data(as_text=True)
+    assert "已依確認的回饋套用保守調整" in plan_page
+    assert "1 組" in plan_page
+
+
+def test_keeping_original_plan_discards_pending_adjustment(client):
+    client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell"],
+    })
+    client.post("/plan/feedback", data={"difficulty": "too_hard"})
+    client.post("/plan/adjustment", data={"decision": "keep"})
+
+    with client.session_transaction() as session_data:
+        assert session_data["last_plan"]["sessions"][0]["main"][0]["sets"] == 2
+        assert "pending_adjustment" not in session_data
+        assert session_data["adjustment_applied"] == "已保留原課表，尚未套用任何調整。"
+
+
+def test_confirming_discomfort_pauses_plan_movements():
+    plan = generate_plan(PlanInput(
+        goal="habit", experience="beginner", days_per_week=2,
+        minutes_per_session=30, location="NCU", equipment=["bodyweight"],
+        preferences="", limitations="", review_period="",
+    ))
+    adjusted = apply_adjustment(plan, {"discomfort": "肩膀痛"})
+
+    assert plan["sessions"][0]["main"]
+    assert adjusted["sessions"][0]["main"] == []
+    assert "已暫停" in adjusted["adjustment_note"]

@@ -68,6 +68,11 @@
 {% if generated %}
 <section class="card" style="margin-top:24px;">
   <h2>你的基礎課表</h2>
+  {% if applied_message or generated.adjustment_note %}
+  <div class="notice {% if generated.adjustment_note and generated.adjustment_note.startswith('已暫停') %}danger{% else %}success{% endif %}" role="status">
+    {{ applied_message or generated.adjustment_note }}
+  </div>
+  {% endif %}
   <p class="meta">目標：{{ generated.goal }}｜經驗：{{ generated.experience }}｜每週 {{ generated.days_per_week }} 天｜每次 {{ generated.minutes_per_session }} 分鐘｜地點：{{ generated.location }}</p>
   {% if generated.review_period %}<p class="meta">檢視期間（非成果保證）：{{ generated.review_period }}</p>{% endif %}
 
@@ -101,6 +106,9 @@
         <td><a href="{{ ex.demo_link }}">查看器材指南</a></td>
       </tr>
       {% endfor %}
+      {% if not session_plan.main %}
+      <tr><td colspan="7">主要動作已暫停；請勿繼續引起不適的動作。</td></tr>
+      {% endif %}
     </tbody>
   </table>
 
@@ -159,6 +167,12 @@
     <h3>調整建議（需你確認後才套用）</h3>
     <ul class="list-clean">{% for s in feedback_result.suggestions %}<li>{{ s }}</li>{% endfor %}</ul>
     <p class="meta">{{ feedback_result.disclaimer }}</p>
+    <form method="post" action="{{ url_for('plan_adjustment') }}">
+      <div class="actions">
+        <button type="submit" name="decision" value="apply">確認套用調整建議</button>
+        <button type="submit" name="decision" value="keep" class="secondary">保留原課表</button>
+      </div>
+    </form>
   </div>
   {% endif %}
 </section>
