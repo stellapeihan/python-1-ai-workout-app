@@ -1,0 +1,118 @@
+﻿{% extends "base.html" %}
+{% block title %}器材查詢 - NCU 健身器材指南{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>中央大學健身器材指南與基礎課表</h1>
+  <p>針對校內健身房新手情境設計的 MVP。你可以搜尋器材、查看審閱狀態與安全提醒，並依自己的目標、時間與可用器材產生一份可確認的基礎課表。</p>
+</section>
+
+<div class="grid two">
+  <section class="card">
+    <h2>搜尋器材</h2>
+    <form method="get" action="{{ url_for('index') }}">
+      <label for="q">器材名稱或別名</label>
+      <input id="q" name="q" type="text" value="{{ query }}" placeholder="例如：啞鈴、腿推機、lat pulldown">
+      <label for="muscle">目標肌群</label>
+      <select id="muscle" name="muscle">
+        <option value="">全部肌群</option>
+        {% for m in muscles %}
+        <option value="{{ m }}" {% if muscle == m %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+      <div class="actions">
+        <button type="submit">搜尋</button>
+        <a class="btn secondary" href="{{ url_for('identify') }}">拍照輔助辨識</a>
+      </div>
+    </form>
+    <p class="meta">MVP 範圍：目前深入收錄 2-3 項校內常見器材示範內容。辨識不確定時，請改用搜尋或手動確認。</p>
+  </section>
+
+  <section class="card">
+    <h2>核心流程</h2>
+    <ol class="list-clean">
+      <li>拍照或搜尋中央大學校內健身房器材。</li>
+      <li>查看調整方式、動作教學、安全提醒與替代動作。</li>
+      <li>填寫目標、經驗、時間與可用器材，產生基礎課表。</li>
+      <li>訓練後回饋感受，由系統提出保守調整建議，確認後才套用。</li>
+    </ol>
+    <div class="notice warn small">
+      本產品不診斷傷病、不提供醫療或復健治療，也不保證特定訓練成果。
+    </div>
+  </section>
+</div>
+
+<section style="margin-top:24px;">
+  <h2>器材清單</h2>
+  {% if results %}
+  <div class="grid two">
+    {% for item in results %}
+    <article class="card">
+      <h3><a href="{{ url_for('equipment_detail', equipment_id=item.id) }}">{{ item.name }}</a></h3>
+      <p class="muted">{{ item.location_note }}</p>
+      <p>
+        {% for g in item.muscle_groups %}
+        <span class="tag">{{ g }}</span>
+        {% endfor %}
+      </p>
+      <p class="meta"><strong>審閱狀態：</strong>{{ item.review.status }}</p>
+      <p class="meta"><strong>適合程度：</strong>{{ item.level }}</p>
+      <div class="actions">
+        <a class="btn" href="{{ url_for('equipment_detail', equipment_id=item.id) }}">查看教學</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="notice">沒有找到符合條件的器材。請嘗試其他名稱、別名或肌群；若現場器材不在 MVP 清單中，請先向健身房工作人員確認。</div>
+  {% endif %}
+</section>
+
+<section class="roadmap-section" id="metrics-roadmap" aria-labelledby="metrics-title">
+  <h2 id="metrics-title">五人實際試用與量化效益指標</h2>
+  <p class="muted">以 5 位使用者的實際操作檢視 MVP 效益。以下列出衡量方式，不代表已取得試用結果。</p>
+  <div class="grid two metric-grid">
+    <article class="card">
+      <h3>搜尋效率</h3>
+      <p>記錄找到目標器材教學所需時間，對照同一任務的試用前後平均時間。</p>
+      <p class="meta"><strong>量化方式：</strong>(試用前平均時間 − 試用後平均時間) ÷ 試用前平均時間 × 100%。</p>
+    </article>
+    <article class="card">
+      <h3>課表可執行度</h3>
+      <p>確認使用者是否成功完成第一份個人化課表至少一次。</p>
+      <p class="meta"><strong>量化方式：</strong>成功完成課表的人數 ÷ 5 位試用者 × 100%。</p>
+    </article>
+    <article class="card">
+      <h3>安全信心度</h3>
+      <p>請使用者自評器材操作信心與流程理解度，各以 1–5 分評量。</p>
+      <p class="meta"><strong>量化方式：</strong>兩項自評總分 ÷ (5 位試用者 × 2 項 × 5 分) × 100%。</p>
+    </article>
+    <article class="card">
+      <h3>調整合理性</h3>
+      <p>了解使用者是否認同調整建議保守，且不會增加訓練負荷。</p>
+      <p class="meta"><strong>量化方式：</strong>認同建議的人數 ÷ 實際評估建議的人數 × 100%。</p>
+    </article>
+  </div>
+</section>
+
+<section class="roadmap-section" aria-labelledby="roadmap-title">
+  <h2 id="roadmap-title">從中大健身房出發，打造健康永續 AI 校園生態</h2>
+  <div class="grid three phase-grid">
+    <article class="card phase-card">
+      <span class="tag">Phase 1｜目前 MVP</span>
+      <h3>核心器材原型與 5 人試用</h3>
+      <p>完成 2–3 項器材教學與課表原型，邀請 5 位使用者實際試用，依量化指標收集體驗回饋。</p>
+    </article>
+    <article class="card phase-card">
+      <span class="tag">Phase 2｜全校擴充</span>
+      <h3>全器材庫與趨勢追蹤</h3>
+      <p>逐步擴充健身房器材教學，加入長期趨勢追蹤；不以單日體重判定使用者的成效。</p>
+    </article>
+    <article class="card phase-card">
+      <span class="tag">Phase 3｜校務合作</span>
+      <h3>體育室審閱與新生推廣</h3>
+      <p>攜手體育室與體適能中心審閱內容，並推廣新生運動，讓安全運動融入校園生活。</p>
+    </article>
+  </div>
+</section>
+
+{% endblock %}

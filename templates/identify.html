@@ -1,0 +1,38 @@
+﻿{% extends "base.html" %}
+{% block title %}拍照輔助辨識 - NCU 健身器材指南{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>拍照輔助辨識</h1>
+  <p>此功能僅作為輔助入口。系統不會在辨識不確定時直接提供未驗證建議；請確認器材名稱後再查看教學。</p>
+  <div class="notice warn">
+    <strong>重要：</strong>目前為 MVP 示範版，未使用真實影像辨識模型。若你上傳照片，系統只會提供保守的確認流程，不會自動判定器材安全性或適用性。
+  </div>
+
+  <form method="post" enctype="multipart/form-data">
+    <label for="photo">上傳器材照片（選填，用於輔助確認）</label>
+    <input id="photo" name="photo" type="file" accept="image/*">
+    <div class="actions">
+      <button type="submit">送出輔助確認</button>
+      <a class="btn secondary" href="{{ url_for('index') }}">改用搜尋</a>
+    </div>
+  </form>
+
+  {% if error %}
+  <div class="notice danger">{{ error }}</div>
+  {% endif %}
+
+  {% if confidence %}
+  <div class="notice warn">
+    <p><strong>無法高信心辨識。</strong>目前沒有影像辨識模型，系統不會依照片或檔名推測器材，也不會提供未驗證建議。</p>
+    {% if filename %}<p class="meta">已收到檔案：{{ filename }}</p>{% endif %}
+    <p>請改用器材搜尋，或手動選擇你確認的器材：</p>
+    <div class="actions">
+      <a class="btn secondary" href="{{ url_for('index') }}">前往器材搜尋</a>
+      {% for item in all_equipment %}
+      <a class="btn" href="{{ url_for('equipment_detail', equipment_id=item.id) }}">我確認是{{ item.name }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
