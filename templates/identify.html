@@ -5,7 +5,7 @@
   <h1>拍照輔助辨識</h1>
   <p>此功能僅作為輔助入口。系統不會在辨識不確定時直接提供未驗證建議；請確認器材名稱後再查看教學。</p>
   <div class="notice warn">
-    <strong>重要：</strong>目前為 MVP 示範版，未使用真實影像辨識模型。拍照或上傳照片後，系統只會提供保守的確認流程，不會自動判定器材、安全性或適用性。
+    <strong>辨識範圍：</strong>本機 CLIP 模型只比較啞鈴、腿推機、滑輪下拉機及「其他」四個候選。首次使用會下載模型，可能需要等待；照片只在執行此 Flask 應用的裝置處理，不會送到雲端辨識服務。結果是候選排序，不代表正確率，請務必自行確認。
   </div>
 
   <form method="post" enctype="multipart/form-data">
@@ -24,10 +24,10 @@
     <canvas id="camera-canvas" hidden></canvas>
     <img id="photo-preview" class="photo-preview" alt="器材照片預覽" hidden>
 
-    <label for="photo">或上傳現有器材照片</label>
+    <label for="photo">或上傳現有器材照片（支援 JPEG、PNG、WebP）</label>
     <input id="photo" name="photo" type="file" accept="image/*">
     <div class="actions">
-      <button type="submit">送出輔助確認</button>
+      <button type="submit">在本機分析照片</button>
       <a class="btn secondary" href="{{ url_for('index') }}">改用搜尋</a>
     </div>
   </form>
@@ -36,11 +36,24 @@
   <div class="notice danger">{{ error }}</div>
   {% endif %}
 
-  {% if confidence %}
+  {% if predictions %}
   <div class="notice warn">
-    <p><strong>無法高信心辨識。</strong>目前沒有影像辨識模型，系統不會依照片或檔名推測器材，也不會提供未驗證建議。</p>
+    <p><strong>模型候選結果，請人工確認：</strong>分數是這四個候選之間的相對匹配分數，不是辨識正確率。</p>
     {% if filename %}<p class="meta">已收到檔案：{{ filename }}</p>{% endif %}
-    <p>請改用器材搜尋，或手動選擇你確認的器材：</p>
+    <ol>
+      {% for prediction in predictions %}
+      <li>
+        <strong>{{ prediction.name }}</strong>
+        <span>相對分數 {{ "%.1f"|format(prediction.score * 100) }}%</span>
+        {% if prediction.equipment_id %}
+        <a href="{{ url_for('equipment_detail', equipment_id=prediction.equipment_id) }}">查看{{ prediction.name }}教學</a>
+        {% else %}
+        <a href="{{ url_for('index') }}">搜尋其他器材</a>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    <p>也可以直接選擇你已確認的器材：</p>
     <div class="actions">
       <a class="btn secondary" href="{{ url_for('index') }}">前往器材搜尋</a>
       {% for item in all_equipment %}

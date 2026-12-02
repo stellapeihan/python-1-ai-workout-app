@@ -16,8 +16,10 @@ from flask import (
     session,
     url_for,
 )
+from PIL import Image, ImageOps
 
 from equipment_data import EQUIPMENT, get_equipment_by_id, search_equipment
+from image_recognition import ImageModelUnavailable, identify_equipment
 from plan_history import (
     RETENTION_DAYS,
     delete_plan_history,
@@ -193,13 +195,12 @@ def equipment_detail(equipment_id: str):
 
 @app.route("/identify", methods=["GET", "POST"])
 def identify():
-    """Low-risk photo assist: never auto-confirm an uncertain identification."""
+    """Rank local-model photo candidates without auto-confirming equipment."""
     if request.method == "GET":
         result = session.pop("identify_result", {})
         return render_template(
             "identify.html",
-            suggestion=result.get("suggestion"),
-            confidence=result.get("confidence"),
+            predictions=result.get("predictions"),
             filename=result.get("filename"),
             error=result.get("error"),
         )
@@ -207,24 +208,45 @@ def identify():
     file = request.files.get("photo")
     if not file or not file.filename:
         session["identify_result"] = {
-            "suggestion": None,
-            "confidence": "none",
+            "predictions": None,
             "filename": None,
             "error": "請選擇一張器材照片。",
         }
         return redirect(url_for("identify"))
     if not file.mimetype or not file.mimetype.startswith("image/"):
         session["identify_result"] = {
-            "suggestion": None,
-            "confidence": "none",
+            "predictions": None,
             "filename": None,
             "error": "檔案格式不是圖片，請重新選擇器材照片。",
         }
         return redirect(url_for("identify"))
 
+    try:
+        with Image.open(file.stream) as uploaded_image:
+            uploaded_image.verify()
+        file.stream.seek(0)
+        with Image.open(file.stream) as uploaded_image:
+            image = ImageOps.exif_transpose(uploaded_image).convert("RGB")
+    except OSError:
+        session["identify_result"] = {
+            "predictions": None,
+            "filename": file.filename,
+            "error": "無法讀取這張圖片，請改用 JPEG、PNG 或 WebP 圖片。",
+        }
+        return redirect(url_for("identify"))
+
+    try:
+        predictions = identify_equipment(image)
+    except ImageModelUnavailable as exc:
+        session["identify_result"] = {
+            "predictions": None,
+            "filename": file.filename,
+            "error": str(exc),
+        }
+        return redirect(url_for("identify"))
+
     session["identify_result"] = {
-        "suggestion": None,
-        "confidence": "low",
+        "predictions": predictions,
         "filename": file.filename,
         "error": None,
     }

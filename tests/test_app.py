@@ -4,8 +4,10 @@ from datetime import datetime, timedelta, timezone
 from io import BytesIO
 
 import pytest
+from PIL import Image
 
 from app import app as flask_app
+from image_recognition import ImageModelUnavailable
 from plan_generator import PlanInput, apply_adjustment, generate_plan, suggest_adjustment
 
 
@@ -169,17 +171,50 @@ def test_identify_post_without_file(client):
     assert "請選擇一張器材照片" in resp.get_data(as_text=True)
 
 
-def test_identify_upload_uses_low_risk_fallback_and_manual_choices(client):
+def test_identify_upload_shows_local_model_candidates_and_manual_choices(client, monkeypatch):
+    monkeypatch.setattr("app.identify_equipment", lambda image: [
+        {"equipment_id": "dumbbell", "name": "啞鈴", "score": 0.72},
+        {"equipment_id": "leg_press", "name": "腿推機", "score": 0.15},
+        {"equipment_id": "lat_pulldown", "name": "滑輪下拉機", "score": 0.08},
+        {"equipment_id": None, "name": "其他／不在示範範圍", "score": 0.05},
+    ])
+    image = BytesIO()
+    Image.new("RGB", (16, 16), color="gray").save(image, format="PNG")
+    image.seek(0)
+
     resp = client.post("/identify", data={
-        "photo": (BytesIO(b"image-bytes"), "dumbbell.jpg", "image/jpeg"),
+        "photo": (image, "equipment.png", "image/png"),
     }, content_type="multipart/form-data", follow_redirects=True)
     body = resp.get_data(as_text=True)
     assert resp.status_code == 200
-    assert "無法高信心辨識" in body
-    assert "不會依照片或檔名推測器材" in body
-    assert "我確認是啞鈴" in body
-    assert "我確認是腿推機" in body
+    assert "模型候選結果，請人工確認" in body
+    assert "相對分數 72.0%" in body
+    assert "查看啞鈴教學" in body
+    assert "搜尋其他器材" in body
     assert "我確認是滑輪下拉機" in body
+
+
+def test_identify_reports_invalid_image_bytes(client):
+    resp = client.post("/identify", data={
+        "photo": (BytesIO(b"not-an-image"), "broken.png", "image/png"),
+    }, content_type="multipart/form-data", follow_redirects=True)
+
+    assert "無法讀取這張圖片" in resp.get_data(as_text=True)
+
+
+def test_identify_reports_local_model_unavailable(client, monkeypatch):
+    def fail_model(image):
+        raise ImageModelUnavailable("本機模型尚未下載。")
+
+    monkeypatch.setattr("app.identify_equipment", fail_model)
+    image = BytesIO()
+    Image.new("RGB", (16, 16), color="gray").save(image, format="PNG")
+    image.seek(0)
+    resp = client.post("/identify", data={
+        "photo": (image, "equipment.png", "image/png"),
+    }, content_type="multipart/form-data", follow_redirects=True)
+
+    assert "本機模型尚未下載" in resp.get_data(as_text=True)
 
 
 def test_identify_rejects_non_image_upload(client):
