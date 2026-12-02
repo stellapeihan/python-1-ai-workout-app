@@ -75,16 +75,47 @@
       <h3>搜尋效率</h3>
       <p>記錄找到目標器材教學所需時間，對照同一任務的試用前後平均時間。</p>
       <p class="meta"><strong>量化方式：</strong>(試用前平均時間 − 試用後平均時間) ÷ 試用前平均時間 × 100%。</p>
+      <form id="search-efficiency-calculator">
+        <label for="search-time-before">試用前平均時間（分鐘）</label>
+        <input id="search-time-before" name="before" type="number" min="0.01" step="any" required>
+        <label for="search-time-after">試用後平均時間（分鐘）</label>
+        <input id="search-time-after" name="after" type="number" min="0" step="any" required>
+        <p id="search-efficiency-result" class="notice" role="status" aria-live="polite">
+          輸入前後平均時間即可計算搜尋效率。
+        </p>
+      </form>
     </article>
     <article class="card">
       <h3>課表可執行度</h3>
       <p>確認使用者是否成功完成第一份個人化課表至少一次。</p>
       <p class="meta"><strong>量化方式：</strong>成功完成課表的人數 ÷ 5 位試用者 × 100%。</p>
+      <form id="plan-completion-calculator">
+        <label for="completed-plan-users">成功完成課表的人數（0–5 人）</label>
+        <input id="completed-plan-users" name="completed" type="number" min="0" max="5" step="1" required>
+        <p id="plan-completion-result" class="notice" role="status" aria-live="polite">
+          輸入完成課表人數即可計算完成率。
+        </p>
+      </form>
     </article>
     <article class="card">
       <h3>安全信心度</h3>
       <p>請使用者自評器材操作信心與流程理解度，各以 1–5 分評量。</p>
       <p class="meta"><strong>量化方式：</strong>兩項自評總分 ÷ (5 位試用者 × 2 項 × 5 分) × 100%。</p>
+      <form id="safety-confidence-calculator">
+        <p>請填入 5 位試用者各自的兩項自評分數（1–5 分）：</p>
+        {% for user_number in range(1, 6) %}
+        <fieldset class="fieldset">
+          <legend>試用者 {{ user_number }}</legend>
+          <label for="operation-confidence-{{ user_number }}">器材操作信心（1–5）</label>
+          <input id="operation-confidence-{{ user_number }}" name="operation-confidence-{{ user_number }}" type="number" min="1" max="5" step="1" required>
+          <label for="process-understanding-{{ user_number }}">流程理解度（1–5）</label>
+          <input id="process-understanding-{{ user_number }}" name="process-understanding-{{ user_number }}" type="number" min="1" max="5" step="1" required>
+        </fieldset>
+        {% endfor %}
+        <p id="safety-confidence-result" class="notice" role="status" aria-live="polite">
+          填完 5 位試用者的自評分數即可計算安全信心度。
+        </p>
+      </form>
     </article>
     <article class="card">
       <h3>調整合理性</h3>
@@ -93,6 +124,76 @@
     </article>
   </div>
 </section>
+
+<script>
+  const searchEfficiencyForm = document.getElementById("search-efficiency-calculator");
+  const searchEfficiencyResult = document.getElementById("search-efficiency-result");
+
+  searchEfficiencyForm.addEventListener("input", () => {
+    const before = Number(searchEfficiencyForm.elements.before.value);
+    const afterValue = searchEfficiencyForm.elements.after.value;
+
+    if (!searchEfficiencyForm.elements.before.value || !afterValue) {
+      searchEfficiencyResult.textContent = "輸入前後平均時間即可計算搜尋效率。";
+      return;
+    }
+
+    if (before <= 0) {
+      searchEfficiencyResult.textContent = "試用前平均時間必須大於 0。";
+      return;
+    }
+
+    const after = Number(afterValue);
+    const efficiency = ((before - after) / before) * 100;
+    searchEfficiencyResult.textContent = efficiency >= 0
+      ? `搜尋時間縮短 ${efficiency.toFixed(1)}%。`
+      : `搜尋耗時增加 ${Math.abs(efficiency).toFixed(1)}%。`;
+  });
+
+  const planCompletionForm = document.getElementById("plan-completion-calculator");
+  const planCompletionResult = document.getElementById("plan-completion-result");
+
+  planCompletionForm.addEventListener("input", () => {
+    const completed = planCompletionForm.elements.completed.value;
+
+    if (completed === "") {
+      planCompletionResult.textContent = "輸入完成課表人數即可計算完成率。";
+      return;
+    }
+
+    const completedCount = Number(completed);
+    if (!Number.isInteger(completedCount) || completedCount < 0 || completedCount > 5) {
+      planCompletionResult.textContent = "請輸入 0 到 5 位試用者。";
+      return;
+    }
+
+    const completionRate = (completedCount / 5) * 100;
+    planCompletionResult.textContent = `第一份個人化課表完成率：${completionRate.toFixed(0)}%。`;
+  });
+
+  const safetyConfidenceForm = document.getElementById("safety-confidence-calculator");
+  const safetyConfidenceResult = document.getElementById("safety-confidence-result");
+
+  safetyConfidenceForm.addEventListener("input", () => {
+    const ratings = Array.from(safetyConfidenceForm.querySelectorAll('input[type="number"]'));
+    const values = ratings.map((rating) => rating.value);
+
+    if (values.some((value) => value === "")) {
+      safetyConfidenceResult.textContent = "填完 5 位試用者的自評分數即可計算安全信心度。";
+      return;
+    }
+
+    const scores = values.map(Number);
+    if (scores.some((score) => !Number.isInteger(score) || score < 1 || score > 5)) {
+      safetyConfidenceResult.textContent = "每項自評請輸入 1 到 5 分的整數。";
+      return;
+    }
+
+    const totalScore = scores.reduce((sum, score) => sum + score, 0);
+    const confidenceRate = (totalScore / (5 * 2 * 5)) * 100;
+    safetyConfidenceResult.textContent = `安全信心度：${confidenceRate.toFixed(1)}%（總分 ${totalScore} / 50）。`;
+  });
+</script>
 
 <section class="roadmap-section" aria-labelledby="roadmap-title">
   <h2 id="roadmap-title">從中大健身房出發，打造健康永續 AI 校園生態</h2>

@@ -37,6 +37,41 @@ def test_index_shows_trial_metrics_and_roadmap(client):
     assert "體育室與體適能中心" in body
 
 
+def test_search_efficiency_calculator_is_available(client):
+    resp = client.get("/")
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert 'id="search-time-before"' in body
+    assert 'id="search-time-after"' in body
+    assert 'id="search-efficiency-result"' in body
+    assert "搜尋時間縮短" in body
+    assert "搜尋耗時增加" in body
+
+
+def test_plan_completion_calculator_is_available(client):
+    resp = client.get("/")
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert 'id="completed-plan-users"' in body
+    assert 'id="plan-completion-result"' in body
+    assert "第一份個人化課表完成率" in body
+
+
+def test_safety_confidence_calculator_is_available(client):
+    resp = client.get("/")
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert 'id="safety-confidence-calculator"' in body
+    assert 'id="operation-confidence-1"' in body
+    assert 'id="process-understanding-5"' in body
+    assert 'id="safety-confidence-result"' in body
+    assert "安全信心度：" in body
+    assert "總分 ${totalScore} / 50" in body
+
+
 def test_search_by_name(client):
     resp = client.get("/?q=啞鈴")
     body = resp.get_data(as_text=True)
