@@ -95,6 +95,8 @@
   {% if session_plan.main %}
   <form method="post" action="{{ url_for('record_workout_completion') }}">
     <input type="hidden" name="session_index" value="{{ loop.index0 }}">
+    <h4>匿名試用完成紀錄</h4>
+    <p class="meta">這是五人試用用的動作完成紀錄，與下方只保存在瀏覽器的個人訓練紀錄分開。請勿填姓名或敏感健康資料。</p>
     <table>
       <thead><tr><th>動作</th><th>目標肌群</th><th>組數/次數或時間</th><th>休息</th><th>重量/負荷原則</th><th>替代動作</th><th>教學</th><th>本次完成</th></tr></thead>
       <tbody>
@@ -133,7 +135,7 @@
         </select>
       </div>
     </div>
-    <p class="meta">勾選本次完成的主要動作後儲存。只有完成所有主要動作才計為完整完成；紀錄僅包含試用代碼、完成數量與難度，儲存在本機資料庫。</p>
+    <p class="meta">勾選本次完成所有組數的主要動作後儲存。只有完成所有主要動作才計為完整完成；紀錄僅包含試用代碼、完成數量與難度，寫入應用程式的 SQLite 資料庫。</p>
     <div class="actions"><button type="submit">儲存本次完成紀錄</button></div>
   </form>
   {% else %}
@@ -235,7 +237,7 @@
 
 <section id="trainingLog" class="card training-log" data-weekly-target="{{ form.get('days_per_week', 2) }}">
   <h2>訓練紀錄與每週進度</h2>
-  <p class="meta">紀錄只儲存在這個瀏覽器，不會上傳。完成的訓練才會計入每週訓練日；可選填操作信心與建議合理度，協助檢視使用體驗。</p>
+  <p class="meta">這是個人訓練紀錄，僅儲存在目前瀏覽器，不會上傳。完成的訓練才會計入每週訓練日；可選填操作信心與建議合理度，協助檢視使用體驗。</p>
   <div class="training-summary" aria-live="polite">
     <p id="weeklyProgressText" class="meta"></p>
     <div class="progress-track" role="progressbar" aria-label="每週訓練進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
