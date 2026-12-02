@@ -135,7 +135,18 @@
         </select>
       </div>
     </div>
-    <p class="meta">勾選本次完成所有組數的主要動作後儲存。只有完成所有主要動作才計為完整完成；紀錄僅包含試用代碼、完成數量與難度，寫入應用程式的 SQLite 資料庫。</p>
+    <fieldset class="fieldset">
+      <legend>未完成或卡住的原因（選填，可複選）</legend>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="equipment_not_found">找不到器材</label>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="equipment_unavailable">器材不可用</label>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="instructions_unclear">說明不清楚</label>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="time_insufficient">時間不夠</label>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="movement_too_difficult">動作太難</label>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="stopped_for_discomfort">因不適停止（不記錄細節）</label>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="other">其他</label>
+      <p class="meta">不需填寫病史、姓名或其他症狀細節。</p>
+    </fieldset>
+    <p class="meta">勾選本次完成所有組數的主要動作後儲存。只有完成所有主要動作才計為完整完成；紀錄僅包含試用代碼、完成數量、難度及選填原因類別，寫入應用程式的 SQLite 資料庫。</p>
     <div class="actions"><button type="submit">儲存本次完成紀錄</button></div>
   </form>
   {% else %}
@@ -157,7 +168,7 @@
   <p class="meta">以下只顯示目前試用代碼的最近 20 筆紀錄。試用代碼用於去識別化分析，不是登入憑證。</p>
   {% if workout_logs %}
   <table>
-    <thead><tr><th>紀錄時間</th><th>訓練日</th><th>主要動作完成數</th><th>完成率</th><th>狀態</th><th>感受難度</th></tr></thead>
+    <thead><tr><th>紀錄時間</th><th>訓練日</th><th>主要動作完成數</th><th>完成率</th><th>狀態</th><th>感受難度</th><th>遇到的困難</th></tr></thead>
     <tbody>
       {% for log in workout_logs %}
       <tr>
@@ -167,6 +178,7 @@
         <td>{{ log.completion_percent }}%</td>
         <td>{{ log.status }}</td>
         <td>{{ difficulty_labels[log.difficulty] }}</td>
+        <td>{% if log.completion_reasons %}{{ log.completion_reasons|join("、") }}{% else %}—{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
