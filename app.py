@@ -1,10 +1,22 @@
-﻿from flask import Flask, render_template, request, redirect, url_for, session
+import os
+import sqlite3
+from datetime import datetime
+
+from flask import Flask, flash, render_template, request, redirect, url_for, session
 
 from equipment_data import EQUIPMENT, get_equipment_by_id, search_equipment
 from plan_generator import PlanInput, apply_adjustment, generate_plan, suggest_adjustment
 
 app = Flask(__name__)
 app.secret_key = "dev-only-mvp-secret"
+app.config["WORKOUT_LOG_DATABASE"] = os.path.join(app.instance_path, "workout_logs.sqlite3")
+
+TRIAL_CODES = ("P01", "P02", "P03", "P04", "P05")
+DIFFICULTY_LABELS = {
+    "just_right": "剛好",
+    "too_easy": "太輕鬆",
+    "too_hard": "太吃力",
+}
 
 
 @app.context_processor
@@ -12,6 +24,70 @@ def inject_globals():
     return {
         "all_equipment": EQUIPMENT,
         "safety_banner": "若運動中出現疼痛、暈眩、胸悶或不適，請立即停止；嚴重或持續症狀應尋求醫療協助。",
+    }
+
+
+def _initialize_workout_log_database():
+    database_path = app.config["WORKOUT_LOG_DATABASE"]
+    os.makedirs(os.path.dirname(database_path), exist_ok=True)
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS workout_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                trial_code TEXT NOT NULL,
+                recorded_at TEXT NOT NULL,
+                session_day TEXT NOT NULL,
+                planned_exercises INTEGER NOT NULL,
+                completed_exercises INTEGER NOT NULL,
+                difficulty TEXT NOT NULL
+            )
+            """
+        )
+
+
+def _get_workout_logs(trial_code: str) -> list[dict]:
+    if trial_code not in TRIAL_CODES:
+        return []
+
+    _initialize_workout_log_database()
+    database_path = app.config["WORKOUT_LOG_DATABASE"]
+    with sqlite3.connect(database_path) as connection:
+        connection.row_factory = sqlite3.Row
+        rows = connection.execute(
+            """
+            SELECT recorded_at, session_day, planned_exercises,
+                   completed_exercises, difficulty
+            FROM workout_logs
+            WHERE trial_code = ?
+            ORDER BY id DESC
+            LIMIT 20
+            """,
+            (trial_code,),
+        ).fetchall()
+
+    logs = []
+    for row in rows:
+        log = dict(row)
+        planned = log["planned_exercises"]
+        completed = log["completed_exercises"]
+        log["completion_percent"] = round(completed / planned * 100) if planned else 0
+        log["status"] = (
+            "完整完成" if planned > 0 and completed == planned
+            else "部分完成" if completed > 0
+            else "未完成"
+        )
+        logs.append(log)
+    return logs
+
+
+def _workout_log_template_context():
+    trial_code = session.get("trial_code", "")
+    return {
+        "trial_code": trial_code,
+        "trial_codes": TRIAL_CODES,
+        "difficulty_labels": DIFFICULTY_LABELS,
+        "workout_logs": _get_workout_logs(trial_code),
     }
 
 
@@ -69,6 +145,7 @@ def plan():
             feedback_result=session.get("pending_adjustment"),
             feedback=session.get("pending_feedback"),
             applied_message=session.get("adjustment_applied"),
+            **_workout_log_template_context(),
         )
 
     form = request.form
@@ -105,7 +182,90 @@ def plan():
         generated=generated,
         feedback_result=None,
         applied_message=None,
+        **_workout_log_template_context(),
     )
+
+
+@app.post("/plan/complete")
+def record_workout_completion():
+    generated = session.get("last_plan")
+    if not generated:
+        flash("請先產生課表，再記錄完成狀況。", "warn")
+        return redirect(url_for("plan"))
+
+    try:
+        session_index = int(request.form.get("session_index", ""))
+    except ValueError:
+        flash("訓練日資料無效，請重新載入課表。", "danger")
+        return redirect(url_for("plan"))
+
+    sessions = generated.get("sessions", [])
+    if session_index < 0 or session_index >= len(sessions):
+        flash("找不到這個訓練日，請重新載入課表。", "danger")
+        return redirect(url_for("plan"))
+
+    session_plan = sessions[session_index]
+    planned_exercises = len(session_plan.get("main", []))
+    if planned_exercises == 0:
+        flash("這個訓練日沒有主要動作，無法建立完成紀錄。", "warn")
+        return redirect(url_for("plan"))
+
+    trial_code = request.form.get("trial_code", "")
+    if trial_code not in TRIAL_CODES:
+        flash("請選擇有效的匿名試用代碼。", "danger")
+        return redirect(url_for("plan"))
+
+    difficulty = request.form.get("difficulty", "")
+    if difficulty not in DIFFICULTY_LABELS:
+        flash("請選擇本次訓練的感受難度。", "danger")
+        return redirect(url_for("plan"))
+
+    raw_indices = request.form.getlist("completed_exercises")
+    try:
+        completed_indices = [int(value) for value in raw_indices]
+    except ValueError:
+        flash("完成動作資料無效，請重新勾選。", "danger")
+        return redirect(url_for("plan"))
+
+    if (
+        len(set(completed_indices)) != len(completed_indices)
+        or any(index < 0 or index >= planned_exercises for index in completed_indices)
+    ):
+        flash("完成動作資料與目前課表不符，請重新勾選。", "danger")
+        return redirect(url_for("plan"))
+
+    completed_exercises = len(completed_indices)
+    recorded_at = datetime.now().astimezone().isoformat(timespec="seconds")
+    _initialize_workout_log_database()
+    database_path = app.config["WORKOUT_LOG_DATABASE"]
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            """
+            INSERT INTO workout_logs (
+                trial_code, recorded_at, session_day, planned_exercises,
+                completed_exercises, difficulty
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                trial_code,
+                recorded_at,
+                session_plan["day"],
+                planned_exercises,
+                completed_exercises,
+                difficulty,
+            ),
+        )
+
+    session["trial_code"] = trial_code
+    status = "完整完成" if completed_exercises == planned_exercises else (
+        "部分完成" if completed_exercises else "未完成"
+    )
+    flash(
+        f"已保存 {session_plan['day']} 紀錄：{status} "
+        f"（{completed_exercises}/{planned_exercises} 個主要動作）。",
+        "success",
+    )
+    return redirect(url_for("plan"))
 
 
 @app.post("/plan/feedback")
@@ -133,6 +293,7 @@ def plan_feedback():
         feedback_result=feedback_result,
         feedback=feedback,
         applied_message=None,
+        **_workout_log_template_context(),
     )
 
 

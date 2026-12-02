@@ -92,25 +92,53 @@
   <p><strong>暖身</strong></p>
   <ul class="list-clean">{% for w in session_plan.warmup %}<li>{{ w }}</li>{% endfor %}</ul>
 
-  <table>
-    <thead><tr><th>動作</th><th>目標肌群</th><th>組數/次數或時間</th><th>休息</th><th>重量/負荷原則</th><th>替代動作</th><th>教學</th></tr></thead>
-    <tbody>
-      {% for ex in session_plan.main %}
-      <tr>
-        <td>{{ ex.name }}</td>
-        <td>{{ ex.muscle_group }}</td>
-        <td>{{ ex.sets }} 組 × {{ ex.reps_or_time }}</td>
-        <td>{{ ex.rest }}</td>
-        <td>{{ ex.load_principle }}</td>
-        <td>{{ ex.alternative }}</td>
-        <td><a href="{{ ex.demo_link }}">查看器材指南</a></td>
-      </tr>
-      {% endfor %}
-      {% if not session_plan.main %}
-      <tr><td colspan="7">主要動作已暫停；請勿繼續引起不適的動作。</td></tr>
-      {% endif %}
-    </tbody>
-  </table>
+  {% if session_plan.main %}
+  <form method="post" action="{{ url_for('record_workout_completion') }}">
+    <input type="hidden" name="session_index" value="{{ loop.index0 }}">
+    <table>
+      <thead><tr><th>動作</th><th>目標肌群</th><th>組數/次數或時間</th><th>休息</th><th>重量/負荷原則</th><th>替代動作</th><th>教學</th><th>本次完成</th></tr></thead>
+      <tbody>
+        {% for ex in session_plan.main %}
+        <tr>
+          <td>{{ ex.name }}</td>
+          <td>{{ ex.muscle_group }}</td>
+          <td>{{ ex.sets }} 組 × {{ ex.reps_or_time }}</td>
+          <td>{{ ex.rest }}</td>
+          <td>{{ ex.load_principle }}</td>
+          <td>{{ ex.alternative }}</td>
+          <td><a href="{{ ex.demo_link }}">查看器材指南</a></td>
+          <td><label class="inline-check"><input type="checkbox" name="completed_exercises" value="{{ loop.index0 }}">完成所有組數</label></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="row">
+      <div>
+        <label for="trial_code_{{ loop.index0 }}">匿名試用代碼</label>
+        <select id="trial_code_{{ loop.index0 }}" name="trial_code" required>
+          <option value="">請選擇 P01–P05</option>
+          {% for code in trial_codes %}
+          <option value="{{ code }}" {% if code == trial_code %}selected{% endif %}>{{ code }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="difficulty_{{ loop.index0 }}">本次感受難度</label>
+        <select id="difficulty_{{ loop.index0 }}" name="difficulty" required>
+          <option value="">請選擇</option>
+          <option value="just_right">剛好</option>
+          <option value="too_easy">太輕鬆</option>
+          <option value="too_hard">太吃力</option>
+        </select>
+      </div>
+    </div>
+    <p class="meta">勾選本次完成的主要動作後儲存。只有完成所有主要動作才計為完整完成；紀錄僅包含試用代碼、完成數量與難度，儲存在本機資料庫。</p>
+    <div class="actions"><button type="submit">儲存本次完成紀錄</button></div>
+  </form>
+  {% else %}
+  <div class="notice danger">主要動作已暫停；請勿繼續引起不適的動作，因此不建立完成紀錄。</div>
+  {% endif %}
 
   <p><strong>收操</strong></p>
   <ul class="list-clean">{% for c in session_plan.cooldown %}<li>{{ c }}</li>{% endfor %}</ul>
@@ -119,6 +147,32 @@
   <h3>漸進與一般注意事項</h3>
   <ul class="list-clean">{% for n in generated.general_notes %}<li>{{ n }}</li>{% endfor %}</ul>
 </section>
+
+{% if trial_code %}
+<section class="card" style="margin-top:24px;">
+  <h2>{{ trial_code }} 的課表完成紀錄</h2>
+  <p class="meta">以下只顯示目前試用代碼的最近 20 筆紀錄。試用代碼用於去識別化分析，不是登入憑證。</p>
+  {% if workout_logs %}
+  <table>
+    <thead><tr><th>紀錄時間</th><th>訓練日</th><th>主要動作完成數</th><th>完成率</th><th>狀態</th><th>感受難度</th></tr></thead>
+    <tbody>
+      {% for log in workout_logs %}
+      <tr>
+        <td>{{ log.recorded_at }}</td>
+        <td>{{ log.session_day }}</td>
+        <td>{{ log.completed_exercises }}/{{ log.planned_exercises }}</td>
+        <td>{{ log.completion_percent }}%</td>
+        <td>{{ log.status }}</td>
+        <td>{{ difficulty_labels[log.difficulty] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>目前沒有此試用代碼的完成紀錄。</p>
+  {% endif %}
+</section>
+{% endif %}
 
 <section class="card" style="margin-top:24px;">
   <h2>訓練後回饋與保守調整</h2>
