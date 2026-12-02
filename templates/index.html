@@ -41,32 +41,6 @@
   </section>
 </div>
 
-<section style="margin-top:24px;">
-  <h2>器材清單</h2>
-  {% if results %}
-  <div class="grid two">
-    {% for item in results %}
-    <article class="card">
-      <h3><a href="{{ url_for('equipment_detail', equipment_id=item.id) }}">{{ item.name }}</a></h3>
-      <p class="muted">{{ item.location_note }}</p>
-      <p>
-        {% for g in item.muscle_groups %}
-        <span class="tag">{{ g }}</span>
-        {% endfor %}
-      </p>
-      <p class="meta"><strong>審閱狀態：</strong>{{ item.review.status }}</p>
-      <p class="meta"><strong>適合程度：</strong>{{ item.level }}</p>
-      <div class="actions">
-        <a class="btn" href="{{ url_for('equipment_detail', equipment_id=item.id) }}">查看教學</a>
-      </div>
-    </article>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="notice">沒有找到符合條件的器材。請嘗試其他名稱、別名或肌群；若現場器材不在 MVP 清單中，請先向健身房工作人員確認。</div>
-  {% endif %}
-</section>
-
 <section class="roadmap-section" id="metrics-roadmap" aria-labelledby="metrics-title">
   <h2 id="metrics-title">五人實際試用與量化效益指標</h2>
   <p class="muted">以 5 位使用者的實際操作檢視 MVP 效益。以下列出衡量方式，不代表已取得試用結果。</p>
@@ -113,5 +87,31 @@
       <p>攜手體育室與體適能中心審閱內容，並推廣新生運動，讓安全運動融入校園生活。</p>
     </article>
   </div>
+</section>
+
+<section style="margin-top:24px;">
+  <h2>器材清單</h2>
+  {% if results %}
+  <div class="grid two">
+    {% for item in results %}
+    <article class="card">
+      <h3><a href="{{ url_for('equipment_detail', equipment_id=item.id) }}">{{ item.name }}</a></h3>
+      <p class="muted">{{ item.location_note }}</p>
+      <p>
+        {% for g in item.muscle_groups %}
+        <span class="tag">{{ g }}</span>
+        {% endfor %}
+      </p>
+      <p class="meta"><strong>審閱狀態：</strong>{{ item.review.status }}</p>
+      <p class="meta"><strong>適合程度：</strong>{{ item.level }}</p>
+      <div class="actions">
+        <a class="btn" href="{{ url_for('equipment_detail', equipment_id=item.id) }}">查看教學</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="notice">沒有找到符合條件的器材。請嘗試其他名稱、別名或肌群；若現場器材不在 MVP 清單中，請先向健身房工作人員確認。</div>
+  {% endif %}
 </section>
 {% endblock %}
