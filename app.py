@@ -167,6 +167,11 @@ def plan_adjustment():
     return redirect(url_for("plan"))
 
 
+@app.get("/pilot-feedback")
+def pilot_feedback():
+    return render_template("pilot_feedback.html")
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
