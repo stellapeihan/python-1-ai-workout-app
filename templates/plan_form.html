@@ -97,7 +97,8 @@
     <input type="hidden" name="session_index" value="{{ loop.index0 }}">
     <h4>匿名試用完成紀錄</h4>
     <p class="meta">這是五人試用用的動作完成紀錄，與下方只保存在瀏覽器的個人訓練紀錄分開。請勿填姓名或敏感健康資料。</p>
-    <table>
+    <div class="table-scroll" role="region" aria-label="課表動作明細" tabindex="0">
+    <table class="plan-table">
       <thead><tr><th>動作</th><th>目標肌群</th><th>組數/次數或時間</th><th>休息</th><th>重量/負荷原則</th><th>替代動作</th><th>教學</th><th>本次完成</th></tr></thead>
       <tbody>
         {% for ex in session_plan.main %}
@@ -114,6 +115,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
 
     <div class="row">
       <div>

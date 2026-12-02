@@ -16,6 +16,7 @@
         <a href="{{ url_for('identify') }}">拍照輔助辨識</a>
         <a href="{{ url_for('plan') }}">產生課表</a>
         <a href="{{ url_for('pilot_feedback') }}">五人試用回饋</a>
+        <a href="{{ url_for('plan_history') }}">課表歷史</a>
         <a href="{{ url_for('index') }}#metrics-roadmap">試用指標與路線圖</a>
       </nav>
     </div>
@@ -45,5 +46,15 @@
     </div>
   </footer>
   {% block page_scripts %}{% endblock %}
+  <script>
+    const navigationEntry = performance.getEntriesByType("navigation")[0];
+    const equipmentSearchPath = "{{ url_for('index') }}";
+    if (navigationEntry && navigationEntry.type === "reload" && window.location.pathname !== equipmentSearchPath) {
+      const leavePage = window.confirm("確定要離開目前頁面並返回器材查詢嗎？");
+      if (leavePage) {
+        window.location.replace(equipmentSearchPath);
+      }
+    }
+  </script>
 </body>
 </html>
