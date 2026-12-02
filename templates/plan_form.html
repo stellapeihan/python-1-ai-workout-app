@@ -114,6 +114,7 @@
 
   <p><strong>收操</strong></p>
   <ul class="list-clean">{% for c in session_plan.cooldown %}<li>{{ c }}</li>{% endfor %}</ul>
+  <button type="button" class="log-session-button" data-session="{{ session_plan.day }} - {{ session_plan.focus }}">記錄這次訓練</button>
   {% endfor %}
 
   <h3>漸進與一般注意事項</h3>
@@ -177,4 +178,74 @@
   {% endif %}
 </section>
 {% endif %}
+
+<section id="trainingLog" class="card training-log" data-weekly-target="{{ form.get('days_per_week', 2) }}">
+  <h2>訓練紀錄與每週進度</h2>
+  <p class="meta">紀錄只儲存在這個瀏覽器，不會上傳。完成的訓練才會計入每週訓練日；可選填操作信心與建議合理度，協助檢視使用體驗。</p>
+  <div class="training-summary" aria-live="polite">
+    <p id="weeklyProgressText" class="meta"></p>
+    <div class="progress-track" role="progressbar" aria-label="每週訓練進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="weeklyProgressBar" class="progress-fill"></div>
+    </div>
+    <p id="trainingStats" class="meta"></p>
+  </div>
+
+  <form id="trainingLogForm">
+    <div class="row">
+      <div>
+        <label for="logDate">訓練日期</label>
+        <input id="logDate" name="date" type="date" required>
+      </div>
+      <div>
+        <label for="logActivity">訓練內容</label>
+        <input id="logActivity" name="activity" type="text" required maxlength="100" value="一般訓練">
+      </div>
+      <div>
+        <label for="logMinutes">訓練時間（分鐘）</label>
+        <input id="logMinutes" name="minutes" type="number" min="1" max="300" required>
+      </div>
+      <div>
+        <label for="logStatus">完成狀況</label>
+        <select id="logStatus" name="status">
+          <option value="completed">完成</option>
+          <option value="partial">部分完成</option>
+          <option value="skipped">未完成</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="logConfidence">操作信心（1–5，選填）</label>
+        <select id="logConfidence" name="confidence">
+          <option value="">不評分</option>
+          <option value="1">1 - 沒信心</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5 - 很有信心</option>
+        </select>
+      </div>
+      <div>
+        <label for="logSuggestionRating">建議合理度（1–5，選填）</label>
+        <select id="logSuggestionRating" name="suggestionRating">
+          <option value="">不評分</option>
+          <option value="1">1 - 不合理</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5 - 很合理</option>
+        </select>
+      </div>
+    </div>
+    <label for="logNotes">備註（選填）</label>
+    <textarea id="logNotes" name="notes" maxlength="500" placeholder="記錄器材調整、替代動作或訓練感受"></textarea>
+    <div class="actions">
+      <button id="saveTrainingLog" type="button">儲存訓練紀錄</button>
+    </div>
+    <p id="trainingLogStatus" class="meta" role="status" aria-live="polite"></p>
+  </form>
+
+  <h3>最近紀錄</h3>
+  <ul id="trainingLogList" class="log-list"></ul>
+</section>
 {% endblock %}

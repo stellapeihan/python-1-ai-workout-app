@@ -64,3 +64,16 @@ th { background: #f7faf5; }
 .fieldset { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 12px 0; }
 .fieldset legend { font-weight: 700; padding: 0 6px; }
 @media (max-width: 640px) { th, td { font-size: 0.92rem; } }
+
+input[type="date"] { width: 100%; padding: 10px 12px; border: 1px solid #c9d6c6; border-radius: 8px; font: inherit; background: #fff; }
+.equipment-thumb { width: 100%; height: 180px; object-fit: contain; border: 1px solid var(--border); border-radius: 10px; background: #fff; margin-bottom: 12px; }
+.training-log { margin-top: 24px; }
+.training-summary { margin: 16px 0; }
+.progress-track { height: 12px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.progress-fill { width: 0; height: 100%; background: var(--accent); transition: width 180ms ease; }
+.log-list { list-style: none; padding: 0; margin: 12px 0 0; }
+.log-item { padding: 14px; margin: 10px 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.log-item p { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.log-delete-button { padding: 6px 10px; background: #fff; color: var(--accent-dark); border: 1px solid var(--border); }
+.log-delete-button:hover { background: var(--surface-alt); }
+.log-session-button { margin: 4px 0 16px; }
