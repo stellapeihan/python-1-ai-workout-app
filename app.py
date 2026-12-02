@@ -95,9 +95,19 @@ def _workout_log_template_context():
 def index():
     query = request.args.get("q", "").strip()
     muscle = request.args.get("muscle", "").strip()
-    results = search_equipment(query=query, muscle_group=muscle)
+    purpose = request.args.get("purpose", "").strip()
+    results = search_equipment(query=query, muscle_group=muscle, training_purpose=purpose)
     muscles = sorted({m for item in EQUIPMENT for m in item["muscle_groups"]})
-    return render_template("index.html", query=query, muscle=muscle, results=results, muscles=muscles)
+    purposes = sorted({p for item in EQUIPMENT for p in item["training_purposes"]})
+    return render_template(
+        "index.html",
+        query=query,
+        muscle=muscle,
+        purpose=purpose,
+        results=results,
+        muscles=muscles,
+        purposes=purposes,
+    )
 
 
 @app.get("/equipment/<equipment_id>")
