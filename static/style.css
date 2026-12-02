@@ -30,8 +30,12 @@ main.container { padding: 28px 0 40px; }
 .hero p { margin: 0; color: var(--muted); max-width: 70ch; }
 .grid { display: grid; gap: 16px; }
 .grid.two { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.grid.three { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
 .card h2, .card h3 { margin-top: 0; }
+.roadmap-section { margin-top: 32px; scroll-margin-top: 16px; }
+.metric-grid, .phase-grid { margin-top: 16px; }
+.phase-card .tag { margin-bottom: 12px; }
 .muted { color: var(--muted); }
 .tag { display: inline-block; background: var(--surface-alt); color: var(--accent-dark); padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; margin: 2px 6px 2px 0; }
 form label { display: block; font-weight: 600; margin: 12px 0 4px; }

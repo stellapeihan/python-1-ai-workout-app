@@ -22,6 +22,21 @@ def test_index_shows_equipment(client):
     assert "滑輪下拉機" in body
 
 
+def test_index_shows_trial_metrics_and_roadmap(client):
+    resp = client.get("/")
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    for metric in ("搜尋效率", "課表可執行度", "安全信心度", "調整合理性"):
+        assert metric in body
+    for phase in ("Phase 1", "Phase 2", "Phase 3"):
+        assert phase in body
+    assert "5 位使用者" in body
+    assert "2–3 項器材教學與課表原型" in body
+    assert "不以單日體重判定" in body
+    assert "體育室與體適能中心" in body
+
+
 def test_search_by_name(client):
     resp = client.get("/?q=啞鈴")
     body = resp.get_data(as_text=True)
