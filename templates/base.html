@@ -40,8 +40,8 @@
     const navigationEntry = performance.getEntriesByType("navigation")[0];
     const equipmentSearchPath = "{{ url_for('index') }}";
     if (navigationEntry && navigationEntry.type === "reload" && window.location.pathname !== equipmentSearchPath) {
-      const stayOnPage = window.confirm("按「確定」留在目前頁面；按「取消」回到器材查詢。");
-      if (!stayOnPage) {
+      const leavePage = window.confirm("確定要離開目前頁面並返回器材查詢嗎？");
+      if (leavePage) {
         window.location.replace(equipmentSearchPath);
       }
     }
