@@ -7,8 +7,12 @@ from plan_generator import PlanInput, apply_adjustment, generate_plan, suggest_a
 
 
 @pytest.fixture()
-def client():
-    flask_app.config.update(TESTING=True, SECRET_KEY="test-secret")
+def client(tmp_path):
+    flask_app.config.update(
+        TESTING=True,
+        SECRET_KEY="test-secret",
+        WORKOUT_LOG_DATABASE=str(tmp_path / "workout_logs.sqlite3"),
+    )
     with flask_app.test_client() as client:
         yield client
 
@@ -38,6 +42,54 @@ def test_index_shows_trial_metrics_and_roadmap(client):
     assert "2–3 項器材教學與課表原型" in body
     assert "不以單日體重判定" in body
     assert "體育室與體適能中心" in body
+
+
+def test_search_efficiency_calculator_is_available(client):
+    resp = client.get("/")
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert 'id="search-time-before"' in body
+    assert 'id="search-time-after"' in body
+    assert 'id="search-efficiency-result"' in body
+    assert "搜尋時間縮短" in body
+    assert "搜尋耗時增加" in body
+
+
+def test_plan_completion_calculator_is_available(client):
+    resp = client.get("/")
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert 'id="completed-plan-users"' in body
+    assert 'id="plan-completion-result"' in body
+    assert "第一份個人化課表完成率" in body
+
+
+def test_safety_confidence_calculator_is_available(client):
+    resp = client.get("/")
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert 'id="safety-confidence-calculator"' in body
+    assert 'id="operation-confidence-1"' in body
+    assert 'id="process-understanding-5"' in body
+    assert 'id="safety-confidence-result"' in body
+    assert "安全信心度：" in body
+    assert "總分 ${totalScore} / 50" in body
+
+
+def test_adjustment_reasonableness_calculator_is_available(client):
+    resp = client.get("/")
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert 'id="adjustment-reasonableness-calculator"' in body
+    assert 'id="adjustment-agree-count"' in body
+    assert 'id="adjustment-evaluated-count"' in body
+    assert 'id="adjustment-reasonableness-result"' in body
+    assert "認同人數不可多於實際評估人數" in body
+    assert "調整建議認同比例" in body
 
 
 def test_search_by_name(client):
@@ -148,6 +200,51 @@ def test_pilot_feedback_page_renders_anonymous_evaluation_form(client):
     assert 'id="exportPilotFeedback"' in body
     assert 'id="pilotFeedbackRows"' in body
     assert "pilot_feedback.js" in body
+
+
+def test_workout_completion_is_saved_and_shown_in_history(client):
+    client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell", "leg_press", "lat_pulldown"],
+    })
+    with client.session_transaction() as session_data:
+        planned_exercises = len(session_data["last_plan"]["sessions"][0]["main"])
+
+    response = client.post("/plan/complete", data={
+        "session_index": "0",
+        "trial_code": "P01",
+        "difficulty": "just_right",
+        "completed_exercises": [str(index) for index in range(planned_exercises)],
+    }, follow_redirects=True)
+    body = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert "完整完成" in body
+    assert f"{planned_exercises}/{planned_exercises}" in body
+    assert "100%" in body
+    assert "P01 的課表完成紀錄" in body
+
+
+def test_workout_completion_rejects_unknown_trial_code(client):
+    client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell"],
+    })
+
+    response = client.post("/plan/complete", data={
+        "session_index": "0",
+        "trial_code": "P06",
+        "difficulty": "just_right",
+        "completed_exercises": ["0"],
+    }, follow_redirects=True)
+
+    assert "請選擇有效的匿名試用代碼" in response.get_data(as_text=True)
 
 
 def test_plan_generator_limitations_note():
