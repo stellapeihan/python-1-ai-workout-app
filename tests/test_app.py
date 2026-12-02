@@ -22,6 +22,7 @@ def test_index_shows_equipment(client):
     assert "滑輪下拉機" in body
     assert 'id="searchTimeStatus"' in body
     assert 'name="purpose"' in body
+    assert "第一次進健身房？先照這三步" in body
 
 
 def test_index_shows_trial_metrics_and_roadmap(client):
@@ -129,6 +130,24 @@ def test_plan_generation_route(client):
     assert "立即停止" in body
     assert "訓練紀錄與每週進度" in body
     assert "記錄這次訓練" in body
+    assert 'id="logWeight"' in body
+    assert 'id="logSets"' in body
+    assert 'id="logReps"' in body
+    assert 'id="logDifficulty"' in body
+
+
+def test_pilot_feedback_page_renders_anonymous_evaluation_form(client):
+    resp = client.get("/pilot-feedback")
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert "五人試用回饋" in body
+    assert "P1–P5" in body
+    assert "不填姓名或健康資料" in body
+    assert 'id="pilotFeedbackForm"' in body
+    assert 'id="exportPilotFeedback"' in body
+    assert 'id="pilotFeedbackRows"' in body
+    assert "pilot_feedback.js" in body
 
 
 def test_plan_generator_limitations_note():
