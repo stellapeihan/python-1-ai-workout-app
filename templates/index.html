@@ -3,15 +3,20 @@
 {% block content %}
 <section class="hero">
   <h1>中央大學健身器材指南與基礎課表</h1>
-  <p>針對校內健身房新手情境設計的 MVP。你可以搜尋器材、查看審閱狀態與安全提醒，並依自己的目標、時間與可用器材產生一份可確認的基礎課表。</p>
+  <p>專為中央大學新生與住宿生設計。若你不熟悉器材調整、擔心在健身房不知如何開始，或不想只依賴器材貼紙，這裡提供可查找的文字教學、安全提醒與基礎課表。</p>
+</section>
+
+<section class="notice">
+  <h2>新手常見困擾</h2>
+  <p>先確認器材怎麼調整、動作主要使用哪些肌群，再依照自己的時間和器材產生課表。訓練後可記錄完成狀況與信心，逐步建立自己的訓練紀錄。</p>
 </section>
 
 <div class="grid two">
   <section class="card">
     <h2>搜尋器材</h2>
-    <form method="get" action="{{ url_for('index') }}">
-      <label for="q">器材名稱或別名</label>
-      <input id="q" name="q" type="text" value="{{ query }}" placeholder="例如：啞鈴、腿推機、lat pulldown">
+    <form id="equipmentSearchForm" method="get" action="{{ url_for('index') }}">
+      <label for="q">器材、別名、肌群或訓練目標</label>
+      <input id="q" name="q" type="text" value="{{ query }}" placeholder="例如：啞鈴、背部、增肌">
       <label for="muscle">目標肌群</label>
       <select id="muscle" name="muscle">
         <option value="">全部肌群</option>
@@ -19,12 +24,20 @@
         <option value="{{ m }}" {% if muscle == m %}selected{% endif %}>{{ m }}</option>
         {% endfor %}
       </select>
+      <label for="purpose">訓練目標</label>
+      <select id="purpose" name="purpose">
+        <option value="">全部目標</option>
+        {% for p in purposes %}
+        <option value="{{ p }}" {% if purpose == p %}selected{% endif %}>{{ p }}</option>
+        {% endfor %}
+      </select>
       <div class="actions">
         <button type="submit">搜尋</button>
         <a class="btn secondary" href="{{ url_for('identify') }}">拍照輔助辨識</a>
       </div>
     </form>
-    <p class="meta">MVP 範圍：目前深入收錄 2-3 項校內常見器材示範內容。辨識不確定時，請改用搜尋或手動確認。</p>
+    <p id="searchTimeStatus" class="meta" role="status" aria-live="polite"></p>
+    <p class="meta">目前為規則式 MVP 示範，收錄少量器材；不確定時請確認名稱或詢問現場工作人員。</p>
   </section>
 
   <section class="card">
@@ -33,10 +46,10 @@
       <li>拍照或搜尋中央大學校內健身房器材。</li>
       <li>查看調整方式、動作教學、安全提醒與替代動作。</li>
       <li>填寫目標、經驗、時間與可用器材，產生基礎課表。</li>
-      <li>訓練後回饋感受，由系統提出保守調整建議，確認後才套用。</li>
+      <li>訓練後記錄完成狀況與感受，回饋調整建議並由你確認。</li>
     </ol>
     <div class="notice warn small">
-      本產品不診斷傷病、不提供醫療或復健治療，也不保證特定訓練成果。
+      目前沒有雲端 AI 搜尋、姿勢辨識或教學影片；不診斷傷病、不提供醫療或復健治療，也不保證訓練成果。
     </div>
   </section>
 </div>
@@ -47,6 +60,7 @@
   <div class="grid two">
     {% for item in results %}
     <article class="card">
+      <img class="equipment-thumb" src="{{ item.media.image }}" alt="" loading="lazy">
       <h3><a href="{{ url_for('equipment_detail', equipment_id=item.id) }}">{{ item.name }}</a></h3>
       <p class="muted">{{ item.location_note }}</p>
       <p>
