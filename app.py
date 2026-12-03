@@ -90,10 +90,14 @@ def equipment_detail(equipment_id: str):
 def identify():
     if request.method == "GET":
         result = session.pop("identify_result", {})
-        suggestion = get_equipment_by_id(result.get("equipment_id", ""))
+        candidates = []
+        for equipment_id in result.get("candidate_ids", []):
+            item = get_equipment_by_id(equipment_id)
+            if item:
+                candidates.append(item)
         return render_template(
             "identify.html",
-            suggestion=suggestion,
+            candidates=candidates,
             reason=result.get("reason"),
             attempted=result.get("attempted", False),
             error=result.get("error"),
@@ -126,7 +130,7 @@ def identify():
 
     session["identify_result"] = {
         "attempted": True,
-        "equipment_id": result["equipment_id"],
+        "candidate_ids": result["candidate_ids"],
         "reason": result["reason"],
     }
     return redirect(url_for("identify"))

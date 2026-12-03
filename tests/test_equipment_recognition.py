@@ -26,46 +26,47 @@ class FakeClassifier:
         return self.predictions
 
 
-def test_identify_equipment_uses_local_classifier_without_api_key(monkeypatch):
+def test_identify_equipment_returns_ranked_candidates_without_api_key(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     classifier = FakeClassifier([
-        {"label": equipment_recognition.EQUIPMENT_LABELS["leg_press"], "score": 0.82},
-        {"label": equipment_recognition.EQUIPMENT_LABELS["other"], "score": 0.10},
+        {"label": equipment_recognition.EQUIPMENT_LABELS["leg_press"], "score": 0.30},
+        {"label": equipment_recognition.EQUIPMENT_LABELS["other"], "score": 0.28},
+        {"label": equipment_recognition.EQUIPMENT_LABELS["dumbbell"], "score": 0.24},
+        {"label": equipment_recognition.EQUIPMENT_LABELS["lat_pulldown"], "score": 0.18},
     ])
     monkeypatch.setattr(equipment_recognition, "_load_classifier", lambda: classifier)
 
     result = identify_equipment(_jpeg())
 
-    assert result["equipment_id"] == "leg_press"
-    assert "腿推機" in result["reason"]
+    assert result["candidate_ids"] == ["leg_press", "dumbbell", "lat_pulldown"]
+    assert "依模型排序" in result["reason"]
     assert len(classifier.candidate_labels) == 4
     assert classifier.candidate_labels[-1] == equipment_recognition.EQUIPMENT_LABELS["other"]
 
 
-def test_identify_equipment_returns_no_match_for_other_equipment(monkeypatch):
+def test_identify_equipment_warns_when_other_ranks_first(monkeypatch):
     classifier = FakeClassifier([
-        {"label": equipment_recognition.EQUIPMENT_LABELS["other"], "score": 0.75},
-        {"label": equipment_recognition.EQUIPMENT_LABELS["dumbbell"], "score": 0.12},
+        {"label": equipment_recognition.EQUIPMENT_LABELS["other"], "score": 0.48},
+        {"label": equipment_recognition.EQUIPMENT_LABELS["dumbbell"], "score": 0.30},
+        {"label": equipment_recognition.EQUIPMENT_LABELS["leg_press"], "score": 0.15},
+        {"label": equipment_recognition.EQUIPMENT_LABELS["lat_pulldown"], "score": 0.07},
     ])
     monkeypatch.setattr(equipment_recognition, "_load_classifier", lambda: classifier)
 
     result = identify_equipment(_jpeg())
 
-    assert result["equipment_id"] is None
-    assert "不在目前收錄範圍" in result["reason"]
+    assert result["candidate_ids"] == ["dumbbell", "leg_press", "lat_pulldown"]
+    assert "未收錄" in result["reason"]
 
 
-def test_identify_equipment_returns_no_match_when_scores_are_ambiguous(monkeypatch):
-    classifier = FakeClassifier([
-        {"label": equipment_recognition.EQUIPMENT_LABELS["dumbbell"], "score": 0.48},
-        {"label": equipment_recognition.EQUIPMENT_LABELS["leg_press"], "score": 0.43},
-    ])
+def test_identify_equipment_returns_empty_candidates_when_model_has_no_predictions(monkeypatch):
+    classifier = FakeClassifier([])
     monkeypatch.setattr(equipment_recognition, "_load_classifier", lambda: classifier)
 
     result = identify_equipment(_jpeg())
 
-    assert result["equipment_id"] is None
-    assert "不夠清楚" in result["reason"]
+    assert result["candidate_ids"] == []
+    assert "手動選擇" in result["reason"]
 
 
 def test_identify_equipment_rejects_non_image_data():

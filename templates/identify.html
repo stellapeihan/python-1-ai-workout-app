@@ -23,25 +23,27 @@
   {% endif %}
 
   {% if attempted %}
-  {% if suggestion %}
-  <div class="notice success" role="status">
-    <p><strong>可能是：{{ suggestion.name }}</strong></p>
+  <div class="notice warn" role="status">
+    <p><strong>照片搜尋候選（由模型排序）</strong></p>
     {% if reason %}<p>{{ reason }}</p>{% endif %}
-    <p>請先對照實際器材確認；辨識結果可能不正確。</p>
-    <a class="btn" href="{{ url_for('equipment_detail', equipment_id=suggestion.id) }}">確認並查看{{ suggestion.name }}教學</a>
+    <p>模型只提供參考，不會自動判定；請選擇和照片相符的器材。</p>
   </div>
+  {% if candidates %}
+  <ol class="list-clean">
+    {% for item in candidates %}
+    <li><a class="btn" href="{{ url_for('equipment_detail', equipment_id=item.id) }}">我確認是{{ item.name }}，查看教學</a></li>
+    {% endfor %}
+  </ol>
   {% else %}
-  <div class="notice warn">
-    <p><strong>目前無法從照片可靠辨識器材。</strong></p>
-    {% if reason %}<p>{{ reason }}</p>{% endif %}
-    <p>請改用器材搜尋，或從下方手動選擇：</p>
-  </div>
+  <p>目前沒有候選排序，請改用搜尋或從下方選擇：</p>
   {% endif %}
   <div class="actions">
     <a class="btn secondary" href="{{ url_for('index') }}">前往器材搜尋</a>
+    {% if not candidates %}
     {% for item in all_equipment %}
     <a class="btn" href="{{ url_for('equipment_detail', equipment_id=item.id) }}">我確認是{{ item.name }}</a>
     {% endfor %}
+    {% endif %}
   </div>
   {% endif %}
 </section>
