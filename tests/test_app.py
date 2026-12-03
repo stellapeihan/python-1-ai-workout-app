@@ -33,6 +33,9 @@ def test_index_shows_equipment(client):
     assert 'id="searchTimeStatus"' in body
     assert 'name="purpose"' in body
     assert "第一次進健身房？先照這三步" in body
+    assert "不知道器材名稱？拍照找器材" in body
+    assert 'href="/identify"' in body
+    assert "確認後就能直接查看使用教學與安全提醒" in body
 
 
 def test_index_shows_trial_metrics_and_roadmap(client):

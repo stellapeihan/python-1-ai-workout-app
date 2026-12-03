@@ -3,7 +3,12 @@
 {% block content %}
 <section class="hero">
   <h1>中央大學健身器材指南與基礎課表</h1>
-  <p>專為中央大學新生與住宿生設計。若你不熟悉器材調整、擔心在健身房不知如何開始，或不想只依賴器材貼紙，這裡提供可查找的文字教學、安全提醒與基礎課表。</p>
+  <p>不知道器材名稱或怎麼搜尋？拍照取得器材候選，確認後就能直接查看使用教學與安全提醒；也可用名稱或肌群搜尋。</p>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('identify') }}">不知道器材名稱？拍照找器材</a>
+    <a class="btn secondary" href="{{ url_for('index') }}#q">用名稱搜尋</a>
+  </div>
+  <p class="meta">目前辨識示範支援啞鈴、腿推機與滑輪下拉機；其他器材可能只會列為「其他」。</p>
 </section>
 
 <section class="notice">
@@ -14,7 +19,7 @@
 <section class="card quick-start" aria-labelledby="quick-start-title">
   <h2 id="quick-start-title">第一次進健身房？先照這三步</h2>
   <ol class="list-clean">
-    <li><strong>找到器材：</strong>搜尋名稱或肌群，先看器材圖片、適合程度與審閱狀態。</li>
+    <li><strong>找到器材：</strong>不認識名稱時先拍照取得候選；確認後查看器材圖片、適合程度與審閱狀態。</li>
     <li><strong>確認操作：</strong>依序查看使用前檢查、調整方式和動作步驟；不確定時先詢問現場工作人員。</li>
     <li><strong>從容開始：</strong>選擇可控制的負荷，留意安全提醒；出現疼痛或不適就停止。</li>
   </ol>
@@ -46,7 +51,7 @@
       </select>
       <div class="actions">
         <button type="submit">搜尋</button>
-        <a class="btn secondary" href="{{ url_for('identify') }}">拍照輔助辨識</a>
+        <a class="btn secondary" href="{{ url_for('identify') }}">不知道名稱？拍照找器材</a>
       </div>
     </form>
     <p id="searchTimeStatus" class="meta" role="status" aria-live="polite"></p>
@@ -56,7 +61,7 @@
   <section class="card">
     <h2>核心流程</h2>
     <ol class="list-clean">
-      <li>拍照或搜尋中央大學校內健身房器材。</li>
+      <li>拍照取得器材候選，或搜尋中央大學校內健身房器材。</li>
       <li>查看調整方式、動作教學、安全提醒與替代動作。</li>
       <li>填寫目標、經驗、時間與可用器材，產生基礎課表。</li>
       <li>訓練後記錄完成狀況與感受，回饋調整建議並由你確認。</li>
