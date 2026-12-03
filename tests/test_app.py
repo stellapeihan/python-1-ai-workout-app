@@ -194,11 +194,16 @@ def test_identify_upload_shows_local_model_candidates_and_manual_choices(client,
     }, content_type="multipart/form-data", follow_redirects=True)
     body = resp.get_data(as_text=True)
     assert resp.status_code == 200
-    assert "模型候選結果，請人工確認" in body
+    assert "模型候選結果，請對照器材示意圖後確認" in body
     assert "相對分數 72.0%" in body
     assert "查看啞鈴教學" in body
     assert "搜尋其他器材" in body
     assert "我確認是滑輪下拉機" in body
+    assert 'class="prediction-grid"' in body
+    assert 'src="/static/images/dumbbell.svg" alt="啞鈴器材示意圖"' in body
+    assert 'src="/static/images/leg_press.svg" alt="腿推機器材示意圖"' in body
+    assert 'src="/static/images/lat_pulldown.svg" alt="滑輪下拉機器材示意圖"' in body
+    assert 'src="/static/images/equipment-other.svg" alt="其他健身器材示意圖"' in body
 
 
 def test_identify_reports_invalid_image_bytes(client):

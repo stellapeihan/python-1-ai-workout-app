@@ -1,8 +1,49 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220">
-  <rect width="360" height="220" fill="#f7faf5"/>
-  <rect x="40" y="95" width="40" height="30" rx="6" fill="#4b5b52"/>
-  <rect x="280" y="95" width="40" height="30" rx="6" fill="#4b5b52"/>
-  <rect x="80" y="105" width="200" height="10" rx="5" fill="#7a8b82"/>
-  <text x="180" y="170" text-anchor="middle" font-size="20" fill="#1f2a1f" font-family="Arial">啞鈴示意圖</text>
-  <text x="180" y="192" text-anchor="middle" font-size="12" fill="#5b675b" font-family="Arial">示範圖片，非實際校內器材照片</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <title>Dumbbell equipment illustration</title>
+  <desc>A detailed studio-style vector illustration of a single adjustable dumbbell.</desc>
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1">
+      <stop stop-color="#f8fbf8"/>
+      <stop offset="1" stop-color="#e7efe9"/>
+    </linearGradient>
+    <linearGradient id="plate" x2="1" y2="0">
+      <stop stop-color="#182721"/>
+      <stop offset=".45" stop-color="#3d5147"/>
+      <stop offset=".72" stop-color="#26372f"/>
+      <stop offset="1" stop-color="#17241e"/>
+    </linearGradient>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#f3f7f4"/>
+      <stop offset=".28" stop-color="#9bac9f"/>
+      <stop offset=".55" stop-color="#e5ece7"/>
+      <stop offset="1" stop-color="#708378"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-50%" width="160%" height="220%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+  </defs>
+  <rect width="640" height="420" rx="24" fill="url(#bg)"/>
+  <circle cx="320" cy="190" r="151" fill="#dfeae2" opacity=".58"/>
+  <path d="M0 325h640v95H0z" fill="#e1e9e3"/>
+  <path d="M0 325h640" stroke="#c7d4ca" stroke-width="2"/>
+  <ellipse cx="320" cy="324" rx="222" ry="23" fill="#30453a" opacity=".2" filter="url(#shadow)"/>
+  <g stroke="#17251e" stroke-width="5" stroke-linejoin="round">
+    <rect x="128" y="119" width="76" height="171" rx="20" fill="url(#plate)"/>
+    <path d="M144 133v142" stroke="#9eafa3" stroke-width="3" opacity=".72"/>
+    <path d="M161 128v154" stroke="#182820" stroke-width="3"/>
+    <rect x="198" y="143" width="34" height="123" rx="10" fill="url(#plate)"/>
+    <path d="M207 153v103" stroke="#90a195" stroke-width="3" opacity=".72"/>
+    <rect x="230" y="183" width="180" height="43" rx="21" fill="url(#steel)"/>
+    <path d="M246 193h145" stroke="#f8fbf8" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+    <path d="M252 203v23M261 203v23M270 203v23M279 203v23M288 203v23M297 203v23M306 203v23M315 203v23M324 203v23M333 203v23M342 203v23M351 203v23M360 203v23M369 203v23M378 203v23" stroke="#66786d" stroke-width="2" opacity=".8"/>
+    <rect x="408" y="143" width="34" height="123" rx="10" fill="url(#plate)"/>
+    <path d="M432 153v103" stroke="#91a296" stroke-width="3" opacity=".72"/>
+    <rect x="438" y="119" width="76" height="171" rx="20" fill="url(#plate)"/>
+    <path d="M498 133v142" stroke="#9eafa3" stroke-width="3" opacity=".72"/>
+    <path d="M481 128v154" stroke="#182820" stroke-width="3"/>
+  </g>
+  <g fill="#c1d0c5" opacity=".72">
+    <circle cx="166" cy="204" r="6"/>
+    <circle cx="476" cy="204" r="6"/>
+  </g>
 </svg>

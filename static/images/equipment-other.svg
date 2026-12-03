@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <title>Other gym equipment illustration</title>
+  <desc>A neutral illustration indicating gym equipment outside the current recognition examples.</desc>
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1">
+      <stop stop-color="#f8fbf8"/>
+      <stop offset="1" stop-color="#e7efe9"/>
+    </linearGradient>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#eff5f0"/>
+      <stop offset=".5" stop-color="#a8b8ac"/>
+      <stop offset="1" stop-color="#65796d"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-50%" width="140%" height="220%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+  </defs>
+  <rect width="640" height="420" rx="24" fill="url(#bg)"/>
+  <circle cx="320" cy="190" r="148" fill="#dfeae2" opacity=".58"/>
+  <path d="M0 326h640v94H0z" fill="#e1e9e3"/>
+  <path d="M0 326h640" stroke="#c7d4ca" stroke-width="2"/>
+  <ellipse cx="320" cy="325" rx="165" ry="19" fill="#30453a" opacity=".18" filter="url(#shadow)"/>
+  <g fill="none" stroke="#2b3e33" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M198 293h244M222 291l30-111M418 291l-30-111" stroke-width="15"/>
+    <path d="M248 180h144" stroke-width="13"/>
+    <path d="M264 178v-58M376 178v-58M260 120h120" stroke-width="12"/>
+    <path d="M266 293v26M374 293v26" stroke-width="11"/>
+  </g>
+  <g fill="url(#steel)" stroke="#26382e" stroke-width="4">
+    <rect x="269" y="151" width="102" height="22" rx="8"/>
+    <rect x="286" y="93" width="68" height="17" rx="8"/>
+    <circle cx="246" cy="285" r="17"/>
+    <circle cx="394" cy="285" r="17"/>
+  </g>
+  <circle cx="320" cy="223" r="54" fill="#edf3ee" stroke="#82968a" stroke-width="5"/>
+  <path d="M320 190v37" stroke="#40574a" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="320" cy="246" r="6" fill="#40574a"/>
+</svg>

@@ -65,6 +65,11 @@ th { background: #f7faf5; }
 .checklist li { padding: 6px 0; border-bottom: 1px dashed var(--border); }
 .checklist li:last-child { border-bottom: none; }
 .equipment-img { width: 100%; max-width: 360px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.prediction-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 0; margin: 16px 0; list-style: none; }
+.prediction-card { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.prediction-image { display: block; width: 100%; aspect-ratio: 1.52; object-fit: contain; border-radius: 8px; background: var(--surface-alt); }
+.prediction-card h3 { margin: 12px 0 4px; }
+.prediction-card .meta { margin: 0 0 12px; }
 .camera-preview { width: 100%; max-width: 640px; border-radius: 10px; background: #111; }
 .photo-preview { display: block; width: 100%; max-width: 480px; margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; }
 .photo-preview[hidden] { display: none; }
