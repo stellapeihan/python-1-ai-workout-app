@@ -2,8 +2,10 @@ import os
 import secrets
 
 from flask import Flask, current_app, g, jsonify, render_template, request, redirect, url_for, session
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from equipment_data import EQUIPMENT, get_equipment_by_id, search_equipment
+from equipment_recognition import EquipmentRecognitionError, identify_equipment
 from plan_history import (
     RETENTION_DAYS,
     delete_plan_history,
@@ -15,8 +17,20 @@ from plan_generator import PlanInput, apply_adjustment, generate_plan, suggest_a
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
 app.config["PLAN_HISTORY_DATABASE"] = os.path.join(app.instance_path, "plan_history.sqlite3")
+app.config["MAX_CONTENT_LENGTH"] = 9 * 1024 * 1024
 
 PLAN_HISTORY_COOKIE = "ncu_plan_history_id"
+MAX_PHOTO_SIZE = 8 * 1024 * 1024
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def handle_upload_too_large(error):
+    if request.endpoint == "identify":
+        session["identify_result"] = {
+            "error": "照片超過 8 MB，請縮小圖片後再試一次。"
+        }
+        return redirect(url_for("identify"))
+    return error
 
 
 @app.before_request
@@ -74,40 +88,51 @@ def equipment_detail(equipment_id: str):
 
 @app.route("/identify", methods=["GET", "POST"])
 def identify():
-    """Low-risk photo assist: never auto-confirm an uncertain identification."""
     if request.method == "GET":
         result = session.pop("identify_result", {})
+        suggestion = get_equipment_by_id(result.get("equipment_id", ""))
         return render_template(
             "identify.html",
-            suggestion=result.get("suggestion"),
-            confidence=result.get("confidence"),
-            filename=result.get("filename"),
+            suggestion=suggestion,
+            reason=result.get("reason"),
+            attempted=result.get("attempted", False),
             error=result.get("error"),
         )
 
     file = request.files.get("photo")
     if not file or not file.filename:
         session["identify_result"] = {
-            "suggestion": None,
-            "confidence": "none",
-            "filename": None,
             "error": "請選擇一張器材照片。",
         }
         return redirect(url_for("identify"))
-    if not file.mimetype or not file.mimetype.startswith("image/"):
+    if request.form.get("privacy_consent") != "yes":
         session["identify_result"] = {
-            "suggestion": None,
-            "confidence": "none",
-            "filename": None,
-            "error": "檔案格式不是圖片，請重新選擇器材照片。",
+            "error": "請先閱讀照片傳送說明並勾選同意，才能開始辨識。",
+        }
+        return redirect(url_for("identify"))
+    if file.mimetype not in {"image/jpeg", "image/png", "image/webp"}:
+        session["identify_result"] = {
+            "error": "目前只支援 JPG、PNG 或 WebP 格式的照片。",
         }
         return redirect(url_for("identify"))
 
+    image_data = file.read(MAX_PHOTO_SIZE + 1)
+    if len(image_data) > MAX_PHOTO_SIZE:
+        session["identify_result"] = {
+            "error": "照片超過 8 MB，請縮小圖片後再試一次。"
+        }
+        return redirect(url_for("identify"))
+
+    try:
+        result = identify_equipment(image_data)
+    except EquipmentRecognitionError as error:
+        session["identify_result"] = {"error": str(error)}
+        return redirect(url_for("identify"))
+
     session["identify_result"] = {
-        "suggestion": None,
-        "confidence": "low",
-        "filename": file.filename,
-        "error": None,
+        "attempted": True,
+        "equipment_id": result["equipment_id"],
+        "reason": result["reason"],
     }
     return redirect(url_for("identify"))
 

@@ -82,6 +82,7 @@ def test_identify_get(client):
     resp = client.get("/identify")
     assert resp.status_code == 200
     assert "輔助辨識" in resp.get_data(as_text=True)
+    assert "照片會傳送至 OpenAI API" in resp.get_data(as_text=True)
 
 
 def test_identify_post_without_file(client):
@@ -90,24 +91,70 @@ def test_identify_post_without_file(client):
     assert "請選擇一張器材照片" in resp.get_data(as_text=True)
 
 
-def test_identify_upload_uses_low_risk_fallback_and_manual_choices(client):
+def test_identify_upload_shows_equipment_suggestion(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.identify_equipment",
+        lambda image_data: {
+            "equipment_id": "dumbbell",
+            "reason": "照片中可見手持短柄重量。",
+        },
+    )
     resp = client.post("/identify", data={
         "photo": (BytesIO(b"image-bytes"), "dumbbell.jpg", "image/jpeg"),
+        "privacy_consent": "yes",
     }, content_type="multipart/form-data", follow_redirects=True)
     body = resp.get_data(as_text=True)
     assert resp.status_code == 200
-    assert "無法高信心辨識" in body
-    assert "不會依照片或檔名推測器材" in body
-    assert "我確認是啞鈴" in body
+    assert "可能是：啞鈴" in body
+    assert "照片中可見手持短柄重量" in body
+    assert "確認並查看啞鈴教學" in body
     assert "我確認是腿推機" in body
     assert "我確認是滑輪下拉機" in body
+
+
+def test_identify_upload_falls_back_when_equipment_is_unclear(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.identify_equipment",
+        lambda image_data: {"equipment_id": None, "reason": "照片中的器材不完整。"},
+    )
+    resp = client.post("/identify", data={
+        "photo": (BytesIO(b"image-bytes"), "unknown.png", "image/png"),
+        "privacy_consent": "yes",
+    }, content_type="multipart/form-data", follow_redirects=True)
+    body = resp.get_data(as_text=True)
+
+    assert "目前無法從照片可靠辨識器材" in body
+    assert "照片中的器材不完整" in body
+    assert "我確認是啞鈴" in body
+
+
+def test_identify_requires_explicit_photo_consent(client, monkeypatch):
+    def recognition_should_not_run(image_data):
+        raise AssertionError("Recognition must not run without consent")
+
+    monkeypatch.setattr("app.identify_equipment", recognition_should_not_run)
+    resp = client.post("/identify", data={
+        "photo": (BytesIO(b"image-bytes"), "dumbbell.jpg", "image/jpeg"),
+    }, content_type="multipart/form-data", follow_redirects=True)
+
+    assert "請先閱讀照片傳送說明並勾選同意" in resp.get_data(as_text=True)
 
 
 def test_identify_rejects_non_image_upload(client):
     resp = client.post("/identify", data={
         "photo": (BytesIO(b"not-an-image"), "notes.txt", "text/plain"),
+        "privacy_consent": "yes",
     }, content_type="multipart/form-data", follow_redirects=True)
-    assert "檔案格式不是圖片" in resp.get_data(as_text=True)
+    assert "目前只支援 JPG、PNG 或 WebP" in resp.get_data(as_text=True)
+
+
+def test_identify_reports_invalid_image_data(client):
+    resp = client.post("/identify", data={
+        "photo": (BytesIO(b"not-an-image"), "photo.jpg", "image/jpeg"),
+        "privacy_consent": "yes",
+    }, content_type="multipart/form-data", follow_redirects=True)
+
+    assert "無法讀取這張照片" in resp.get_data(as_text=True)
 
 
 def test_plan_generation_route(client):

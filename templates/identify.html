@@ -3,16 +3,21 @@
 {% block content %}
 <section class="card">
   <h1>拍照輔助辨識</h1>
-  <p>此功能僅作為輔助入口。系統不會在辨識不確定時直接提供未驗證建議；請確認器材名稱後再查看教學。</p>
+  <p>上傳單一器材照片，系統會比對目前收錄的器材，並提供可能的結果供你確認。</p>
   <div class="notice warn">
-    <strong>重要：</strong>目前為 MVP 示範版，未使用真實影像辨識模型。若你上傳照片，系統只會提供保守的確認流程，不會自動判定器材安全性或適用性。
+    <strong>照片與辨識說明：</strong>
+    照片會傳送至 OpenAI API 進行辨識；本網站不會保存照片。請避免上傳包含人臉或其他個人資料的照片。辨識結果可能錯誤，只供器材搜尋參考，不代表安全性判斷。
   </div>
 
   <form method="post" enctype="multipart/form-data">
-    <label for="photo">上傳器材照片（選填，用於輔助確認）</label>
-    <input id="photo" name="photo" type="file" accept="image/*">
+    <label for="photo">選擇器材照片（JPG、PNG 或 WebP，最大 8 MB）</label>
+    <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+    <label class="check-label">
+      <input type="checkbox" name="privacy_consent" value="yes" required>
+      我已了解照片會傳送至 OpenAI API，並同意用於器材辨識。
+    </label>
     <div class="actions">
-      <button type="submit">送出輔助確認</button>
+      <button type="submit">送出照片辨識</button>
       <a class="btn secondary" href="{{ url_for('index') }}">改用搜尋</a>
     </div>
   </form>
@@ -21,17 +26,26 @@
   <div class="notice danger">{{ error }}</div>
   {% endif %}
 
-  {% if confidence %}
+  {% if attempted %}
+  {% if suggestion %}
+  <div class="notice success" role="status">
+    <p><strong>可能是：{{ suggestion.name }}</strong></p>
+    {% if reason %}<p>{{ reason }}</p>{% endif %}
+    <p>請先對照實際器材確認；辨識結果可能不正確。</p>
+    <a class="btn" href="{{ url_for('equipment_detail', equipment_id=suggestion.id) }}">確認並查看{{ suggestion.name }}教學</a>
+  </div>
+  {% else %}
   <div class="notice warn">
-    <p><strong>無法高信心辨識。</strong>目前沒有影像辨識模型，系統不會依照片或檔名推測器材，也不會提供未驗證建議。</p>
-    {% if filename %}<p class="meta">已收到檔案：{{ filename }}</p>{% endif %}
-    <p>請改用器材搜尋，或手動選擇你確認的器材：</p>
-    <div class="actions">
-      <a class="btn secondary" href="{{ url_for('index') }}">前往器材搜尋</a>
-      {% for item in all_equipment %}
-      <a class="btn" href="{{ url_for('equipment_detail', equipment_id=item.id) }}">我確認是{{ item.name }}</a>
-      {% endfor %}
-    </div>
+    <p><strong>目前無法從照片可靠辨識器材。</strong></p>
+    {% if reason %}<p>{{ reason }}</p>{% endif %}
+    <p>請改用器材搜尋，或從下方手動選擇：</p>
+  </div>
+  {% endif %}
+  <div class="actions">
+    <a class="btn secondary" href="{{ url_for('index') }}">前往器材搜尋</a>
+    {% for item in all_equipment %}
+    <a class="btn" href="{{ url_for('equipment_detail', equipment_id=item.id) }}">我確認是{{ item.name }}</a>
+    {% endfor %}
   </div>
   {% endif %}
 </section>
