@@ -82,7 +82,7 @@ def test_identify_get(client):
     resp = client.get("/identify")
     assert resp.status_code == 200
     assert "輔助辨識" in resp.get_data(as_text=True)
-    assert "照片會傳送至 OpenAI API" in resp.get_data(as_text=True)
+    assert "照片只會在這台電腦上辨識" in resp.get_data(as_text=True)
 
 
 def test_identify_post_without_file(client):
@@ -126,18 +126,6 @@ def test_identify_upload_falls_back_when_equipment_is_unclear(client, monkeypatc
     assert "目前無法從照片可靠辨識器材" in body
     assert "照片中的器材不完整" in body
     assert "我確認是啞鈴" in body
-
-
-def test_identify_requires_explicit_photo_consent(client, monkeypatch):
-    def recognition_should_not_run(image_data):
-        raise AssertionError("Recognition must not run without consent")
-
-    monkeypatch.setattr("app.identify_equipment", recognition_should_not_run)
-    resp = client.post("/identify", data={
-        "photo": (BytesIO(b"image-bytes"), "dumbbell.jpg", "image/jpeg"),
-    }, content_type="multipart/form-data", follow_redirects=True)
-
-    assert "請先閱讀照片傳送說明並勾選同意" in resp.get_data(as_text=True)
 
 
 def test_identify_rejects_non_image_upload(client):

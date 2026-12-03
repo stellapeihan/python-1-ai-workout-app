@@ -105,11 +105,6 @@ def identify():
             "error": "請選擇一張器材照片。",
         }
         return redirect(url_for("identify"))
-    if request.form.get("privacy_consent") != "yes":
-        session["identify_result"] = {
-            "error": "請先閱讀照片傳送說明並勾選同意，才能開始辨識。",
-        }
-        return redirect(url_for("identify"))
     if file.mimetype not in {"image/jpeg", "image/png", "image/webp"}:
         session["identify_result"] = {
             "error": "目前只支援 JPG、PNG 或 WebP 格式的照片。",

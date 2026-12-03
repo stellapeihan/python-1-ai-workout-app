@@ -5,17 +5,13 @@
   <h1>拍照輔助辨識</h1>
   <p>上傳單一器材照片，系統會比對目前收錄的器材，並提供可能的結果供你確認。</p>
   <div class="notice warn">
-    <strong>照片與辨識說明：</strong>
-    照片會傳送至 OpenAI API 進行辨識；本網站不會保存照片。請避免上傳包含人臉或其他個人資料的照片。辨識結果可能錯誤，只供器材搜尋參考，不代表安全性判斷。
+    <strong>本機辨識說明：</strong>
+    照片只會在這台電腦上辨識，不會傳送至 OpenAI 或其他辨識服務，也不會保存。第一次使用需下載辨識模型，請保持網路連線並稍候。本模型尚未使用中大健身房照片驗證，辨識可能錯誤；請先確認器材，不代表安全性判斷。
   </div>
 
   <form method="post" enctype="multipart/form-data">
     <label for="photo">選擇器材照片（JPG、PNG 或 WebP，最大 8 MB）</label>
     <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
-    <label class="check-label">
-      <input type="checkbox" name="privacy_consent" value="yes" required>
-      我已了解照片會傳送至 OpenAI API，並同意用於器材辨識。
-    </label>
     <div class="actions">
       <button type="submit">送出照片辨識</button>
       <a class="btn secondary" href="{{ url_for('index') }}">改用搜尋</a>

@@ -1,5 +1,3 @@
-import base64
-import json
 from io import BytesIO
 
 import pytest
@@ -9,106 +7,88 @@ import equipment_recognition
 from equipment_recognition import EquipmentRecognitionError, identify_equipment
 
 
-def _jpeg_with_metadata():
+def _jpeg():
     image = Image.new("RGB", (32, 24), color=(120, 80, 40))
-    exif = Image.Exif()
-    exif[270] = "private metadata"
     output = BytesIO()
-    image.save(output, format="JPEG", exif=exif)
+    image.save(output, format="JPEG")
     return output.getvalue()
 
 
-class FakeResponse:
-    def __init__(self, result):
-        self.result = result
+class FakeClassifier:
+    def __init__(self, predictions):
+        self.predictions = predictions
+        self.candidate_labels = None
 
-    def __enter__(self):
-        return self
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        return False
-
-    def read(self):
-        return json.dumps(self.result).encode("utf-8")
+    def __call__(self, image, candidate_labels, hypothesis_template):
+        assert image.mode == "RGB"
+        self.candidate_labels = candidate_labels
+        assert hypothesis_template == "This is a photo of {}."
+        return self.predictions
 
 
-def test_identify_equipment_sends_stripped_photo_and_parses_result(monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "test-api-key")
-    request_data = {}
-
-    def fake_urlopen(request, timeout):
-        request_data["request"] = request
-        request_data["timeout"] = timeout
-        return FakeResponse({
-            "output": [{
-                "type": "message",
-                "content": [{
-                    "type": "output_text",
-                    "text": json.dumps({
-                        "equipment_id": "leg_press",
-                        "reason": "可見座椅與大型踏板。",
-                    }),
-                }],
-            }],
-        })
-
-    monkeypatch.setattr(equipment_recognition, "urlopen", fake_urlopen)
-    result = identify_equipment(_jpeg_with_metadata())
-
-    assert result == {
-        "equipment_id": "leg_press",
-        "reason": "可見座椅與大型踏板。",
-    }
-    request = request_data["request"]
-    payload = json.loads(request.data)
-    assert request.full_url == equipment_recognition.API_URL
-    assert request.get_header("Authorization") == "Bearer test-api-key"
-    assert payload["store"] is False
-    assert payload["model"] == "gpt-4o-mini"
-    assert payload["text"]["format"]["schema"]["properties"]["equipment_id"]["enum"] == [
-        "dumbbell", "leg_press", "lat_pulldown", None,
-    ]
-
-    data_url = payload["input"][0]["content"][1]["image_url"]
-    sent_image = base64.b64decode(data_url.split(",", 1)[1])
-    with Image.open(BytesIO(sent_image)) as image:
-        assert image.format == "JPEG"
-        assert not image.getexif()
-    assert "private metadata" not in request.data.decode("utf-8")
-    assert request_data["timeout"] == 30
-
-
-def test_identify_equipment_requires_an_api_key(monkeypatch):
+def test_identify_equipment_uses_local_classifier_without_api_key(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    classifier = FakeClassifier([
+        {"label": equipment_recognition.EQUIPMENT_LABELS["leg_press"], "score": 0.82},
+        {"label": equipment_recognition.EQUIPMENT_LABELS["other"], "score": 0.10},
+    ])
+    monkeypatch.setattr(equipment_recognition, "_load_classifier", lambda: classifier)
 
-    with pytest.raises(EquipmentRecognitionError, match="尚未設定 API 金鑰"):
-        identify_equipment(_jpeg_with_metadata())
+    result = identify_equipment(_jpeg())
+
+    assert result["equipment_id"] == "leg_press"
+    assert "腿推機" in result["reason"]
+    assert len(classifier.candidate_labels) == 4
+    assert classifier.candidate_labels[-1] == equipment_recognition.EQUIPMENT_LABELS["other"]
 
 
-def test_identify_equipment_rejects_non_image_data(monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "test-api-key")
+def test_identify_equipment_returns_no_match_for_other_equipment(monkeypatch):
+    classifier = FakeClassifier([
+        {"label": equipment_recognition.EQUIPMENT_LABELS["other"], "score": 0.75},
+        {"label": equipment_recognition.EQUIPMENT_LABELS["dumbbell"], "score": 0.12},
+    ])
+    monkeypatch.setattr(equipment_recognition, "_load_classifier", lambda: classifier)
 
+    result = identify_equipment(_jpeg())
+
+    assert result["equipment_id"] is None
+    assert "不在目前收錄範圍" in result["reason"]
+
+
+def test_identify_equipment_returns_no_match_when_scores_are_ambiguous(monkeypatch):
+    classifier = FakeClassifier([
+        {"label": equipment_recognition.EQUIPMENT_LABELS["dumbbell"], "score": 0.48},
+        {"label": equipment_recognition.EQUIPMENT_LABELS["leg_press"], "score": 0.43},
+    ])
+    monkeypatch.setattr(equipment_recognition, "_load_classifier", lambda: classifier)
+
+    result = identify_equipment(_jpeg())
+
+    assert result["equipment_id"] is None
+    assert "不夠清楚" in result["reason"]
+
+
+def test_identify_equipment_rejects_non_image_data():
     with pytest.raises(EquipmentRecognitionError, match="無法讀取這張照片"):
         identify_equipment(b"not an image")
 
 
-def test_identify_equipment_rejects_unsupported_model_results(monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "test-api-key")
+def test_identify_equipment_rejects_unsupported_image_format():
+    image = Image.new("RGB", (8, 8), color=(0, 0, 0))
+    output = BytesIO()
+    image.save(output, format="GIF")
 
-    def fake_urlopen(request, timeout):
-        return FakeResponse({
-            "output": [{
-                "type": "message",
-                "content": [{
-                    "type": "output_text",
-                    "text": json.dumps({
-                        "equipment_id": "unknown_equipment",
-                        "reason": "看起來像器材。",
-                    }),
-                }],
-            }],
-        })
+    with pytest.raises(EquipmentRecognitionError, match="只支援 JPG、PNG 或 WebP"):
+        identify_equipment(output.getvalue())
 
-    monkeypatch.setattr(equipment_recognition, "urlopen", fake_urlopen)
-    with pytest.raises(EquipmentRecognitionError, match="不支援的器材結果"):
-        identify_equipment(_jpeg_with_metadata())
+
+def test_identify_equipment_reports_model_loading_failure(monkeypatch):
+    def fail_to_load():
+        raise EquipmentRecognitionError(
+            "本機辨識模型無法載入。首次使用請確認網路可下載模型，再重新送出照片。"
+        )
+
+    monkeypatch.setattr(equipment_recognition, "_load_classifier", fail_to_load)
+
+    with pytest.raises(EquipmentRecognitionError, match="本機辨識模型無法載入"):
+        identify_equipment(_jpeg())

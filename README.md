@@ -33,14 +33,7 @@ python app.py
 
 正式部署前請設定持續固定且不可公開的 `FLASK_SECRET_KEY` 環境變數；未設定時，程式只會使用每次啟動重新產生的臨時密鑰，重啟後現有 session 將失效。請勿在程式碼或版本控制中提交正式密鑰。
 
-照片辨識需要 OpenAI API 金鑰，並可能產生 API 使用費。在 PowerShell 啟動網站前設定環境變數：
-
-```powershell
-$env:OPENAI_API_KEY = "你的 OpenAI API 金鑰"
-python app.py
-```
-
-如需變更預設模型 `gpt-4o-mini`，可設定 `OPENAI_VISION_MODEL`。網站不保存原始照片，但會將移除 EXIF 資訊並縮小後的圖片傳送至 OpenAI API。請勿上傳包含人臉或其他個人資料的照片，也不要將 API 金鑰提交至版本控制或貼在公開位置。
+照片辨識使用本機 [CLIP 模型](https://huggingface.co/openai/clip-vit-base-patch32)，不需要 API 金鑰或 API 額度；照片不會離開這台電腦。第一次辨識時需連網下載模型檔，之後由 CPU 在本機執行，速度依電腦效能而異。模型只會在啞鈴、腿推機、滑輪下拉機等目前收錄器材中比對；結果不確定時會要求手動確認。此通用模型尚未以中大健身房照片驗證，正式使用前應先以實際器材照片進行試用評估。
 
 ## 測試
 
@@ -53,7 +46,7 @@ pytest -q
 
 - `app.py` - Flask 路由與頁面流程
 - `equipment_data.py` - 器材示範資料（含審閱狀態、來源、更新日期）
-- `equipment_recognition.py` - 照片前處理與 OpenAI 器材辨識
+- `equipment_recognition.py` - 照片前處理與本機 CLIP 器材辨識
 - `plan_generator.py` - 保守的規則式課表產生與調整建議
 - `plan_history.py` - SQLite 課表歷史與 90 天保留期限
 - `templates/` - Jinja HTML 模板
