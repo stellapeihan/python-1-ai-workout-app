@@ -5,27 +5,29 @@ from typing import Any, Optional, TypedDict
 from PIL import Image
 
 MODEL_ID = "openai/clip-vit-base-patch32"
+MIN_MATCH_SCORE = 0.45
+MIN_SCORE_MARGIN = 0.04
 
 _CANDIDATES = (
     {
         "equipment_id": "dumbbell",
         "name": "啞鈴",
-        "prompt": "a photo of a dumbbell, a free weight used for exercise",
+        "prompt": "many dumbbells arranged on a weight rack",
     },
     {
         "equipment_id": "leg_press",
         "name": "腿推機",
-        "prompt": "a photo of a seated leg press machine in a gym, with a weighted platform pushed by the legs",
+        "prompt": "a seated leg press machine viewed from the side",
     },
     {
         "equipment_id": "lat_pulldown",
         "name": "滑輪下拉機",
-        "prompt": "a photo of a lat pulldown cable machine in a gym, with a bar hanging overhead",
+        "prompt": "a lat pulldown weight machine with a seat and an overhead pull-down bar",
     },
     {
         "equipment_id": None,
         "name": "其他／不在示範範圍",
-        "prompt": "a photo of gym equipment other than a dumbbell, leg press machine, or lat pulldown machine",
+        "prompt": "an empty room without exercise equipment",
     },
 )
 
@@ -86,7 +88,25 @@ def identify_equipment(image: Image.Image) -> list[EquipmentPrediction]:
         }
         for candidate, score in zip(_CANDIDATES, scores)
     ]
-    return sorted(predictions, key=lambda prediction: prediction["score"], reverse=True)
+    return select_candidate(predictions)
+
+
+def select_candidate(
+    predictions: list[EquipmentPrediction],
+) -> list[EquipmentPrediction]:
+    ranked = sorted(predictions, key=lambda prediction: prediction["score"], reverse=True)
+    other = next(prediction for prediction in ranked if prediction["equipment_id"] is None)
+    best = ranked[0]
+    second = ranked[1]
+
+    if (
+        best["equipment_id"] is None
+        or best["score"] < MIN_MATCH_SCORE
+        or best["score"] - second["score"] < MIN_SCORE_MARGIN
+    ):
+        return [other]
+
+    return [best]
 
 
 if __name__ == "__main__":

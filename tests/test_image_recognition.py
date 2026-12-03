@@ -1,0 +1,39 @@
+import pytest
+
+from image_recognition import select_candidate
+
+
+@pytest.fixture
+def candidate_predictions():
+    return [
+        {"equipment_id": "dumbbell", "name": "啞鈴", "score": 0.12},
+        {"equipment_id": "leg_press", "name": "腿推機", "score": 0.68},
+        {"equipment_id": "lat_pulldown", "name": "滑輪下拉機", "score": 0.11},
+        {"equipment_id": None, "name": "其他／不在示範範圍", "score": 0.09},
+    ]
+
+
+def test_select_candidate_returns_only_clear_top_match(candidate_predictions):
+    predictions = select_candidate(candidate_predictions)
+
+    assert len(predictions) == 1
+    assert predictions[0]["equipment_id"] == "leg_press"
+
+
+@pytest.mark.parametrize(
+    "scores",
+    [
+        [0.12, 0.11, 0.07, 0.7],
+        [0.44, 0.4, 0.08, 0.08],
+    ],
+)
+def test_select_candidate_returns_other_when_match_is_uncertain(
+    candidate_predictions, scores
+):
+    for prediction, score in zip(candidate_predictions, scores):
+        prediction["score"] = score
+
+    predictions = select_candidate(candidate_predictions)
+
+    assert len(predictions) == 1
+    assert predictions[0]["equipment_id"] is None

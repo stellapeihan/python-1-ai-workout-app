@@ -181,12 +181,9 @@ def test_identify_post_without_file(client):
     assert "請選擇一張器材照片" in resp.get_data(as_text=True)
 
 
-def test_identify_upload_shows_local_model_candidates_and_manual_choices(client, monkeypatch):
+def test_identify_upload_shows_only_top_local_model_candidate(client, monkeypatch):
     monkeypatch.setattr("app.identify_equipment", lambda image: [
         {"equipment_id": "dumbbell", "name": "啞鈴", "score": 0.72},
-        {"equipment_id": "leg_press", "name": "腿推機", "score": 0.15},
-        {"equipment_id": "lat_pulldown", "name": "滑輪下拉機", "score": 0.08},
-        {"equipment_id": None, "name": "其他／不在示範範圍", "score": 0.05},
     ])
     image = BytesIO()
     Image.new("RGB", (16, 16), color="gray").save(image, format="PNG")
@@ -200,13 +197,20 @@ def test_identify_upload_shows_local_model_candidates_and_manual_choices(client,
     assert "模型候選結果，請對照器材照片後確認" in body
     assert "相對分數 72.0%" in body
     assert "查看啞鈴教學" in body
-    assert "搜尋其他器材" in body
+    assert "查看腿推機教學" not in body
+    assert "查看滑輪下拉機教學" not in body
     assert "我確認是滑輪下拉機" in body
     assert 'class="prediction-grid"' in body
     assert 'src="/static/images/dumbbell-photo.png" alt="啞鈴器材照片"' in body
-    assert 'src="/static/images/leg-press-photo.png" alt="腿推機器材照片"' in body
-    assert 'src="/static/images/lat-pulldown-photo.png" alt="滑輪下拉機器材照片"' in body
-    assert 'src="/static/images/equipment-other.svg" alt="其他健身器材示意圖"' in body
+
+
+def test_identify_rejects_oversized_upload(client):
+    resp = client.post("/identify", data={
+        "photo": (BytesIO(b"x" * (10 * 1024 * 1024 + 1)), "large.png", "image/png"),
+    }, content_type="multipart/form-data")
+
+    assert resp.status_code == 413
+    assert "照片檔案不可超過 10 MB" in resp.get_data(as_text=True)
 
 
 def test_identify_reports_invalid_image_bytes(client):

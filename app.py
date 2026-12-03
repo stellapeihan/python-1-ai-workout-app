@@ -17,6 +17,7 @@ from flask import (
     url_for,
 )
 from PIL import Image, ImageOps
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from equipment_data import EQUIPMENT, get_equipment_by_id, search_equipment
 from image_recognition import ImageModelUnavailable, identify_equipment
@@ -32,6 +33,8 @@ app = Flask(__name__)
 app.secret_key = "dev-only-mvp-secret"
 app.config["WORKOUT_LOG_DATABASE"] = os.path.join(app.instance_path, "workout_logs.sqlite3")
 app.config["PLAN_HISTORY_DATABASE"] = os.path.join(app.instance_path, "plan_history.sqlite3")
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
+MAX_IMAGE_PIXELS = 20_000_000
 
 PLAN_HISTORY_COOKIE = "ncu_plan_history_id"
 
@@ -52,6 +55,14 @@ def persist_plan_history_id(response):
         samesite="Lax",
     )
     return response
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def handle_upload_too_large(_error):
+    return render_template(
+        "identify.html",
+        error="照片檔案不可超過 10 MB，請縮小圖片後重試。",
+    ), 413
 
 
 def _save_plan_history(plan: dict, event_type: str = "generated") -> None:
@@ -223,11 +234,18 @@ def identify():
 
     try:
         with Image.open(file.stream) as uploaded_image:
+            if uploaded_image.width * uploaded_image.height > MAX_IMAGE_PIXELS:
+                session["identify_result"] = {
+                    "predictions": None,
+                    "filename": file.filename,
+                    "error": "照片尺寸過大，請縮小圖片後再試。",
+                }
+                return redirect(url_for("identify"))
             uploaded_image.verify()
         file.stream.seek(0)
         with Image.open(file.stream) as uploaded_image:
             image = ImageOps.exif_transpose(uploaded_image).convert("RGB")
-    except OSError:
+    except (OSError, Image.DecompressionBombError):
         session["identify_result"] = {
             "predictions": None,
             "filename": file.filename,
