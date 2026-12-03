@@ -68,8 +68,13 @@
 {% if generated %}
 <section class="card" style="margin-top:24px;">
   <h2>你的基礎課表</h2>
+  {% if feedback_result and feedback_result.safety_first %}
+  <div class="notice danger" role="alert">
+    <strong>安全優先：</strong>你回報了不適，請先停止引起不適的動作，不要繼續目前課表。確認暫停後，主要動作會從課表中移除；嚴重或持續症狀請尋求醫療協助。
+  </div>
+  {% endif %}
   {% if applied_message or generated.adjustment_note %}
-  <div class="notice {% if generated.adjustment_note and generated.adjustment_note.startswith('已暫停') %}danger{% else %}success{% endif %}" role="status">
+  <div class="notice {% if (feedback_result and feedback_result.safety_first) or (generated.adjustment_note and generated.adjustment_note.startswith('已暫停')) or (applied_message and applied_message.startswith('回報不適')) %}danger{% else %}success{% endif %}" role="status">
     {{ applied_message or generated.adjustment_note }}
   </div>
   {% endif %}
@@ -160,7 +165,7 @@
       </div>
     </div>
     <label for="discomfort">不適或疼痛回報（選填）</label>
-    <textarea id="discomfort" name="discomfort" placeholder="若有疼痛、暈眩、胸悶或不適，請描述；系統不會診斷。">{{ fb.get('discomfort', '') }}</textarea>
+    <textarea id="discomfort" name="discomfort" placeholder="若有疼痛、暈眩、胸悶或不適，請描述；系統不會診斷。">{{ '' if fb.get('discomfort') == 'reported' else fb.get('discomfort', '') }}</textarea>
     <div class="actions"><button type="submit">取得調整建議</button></div>
   </form>
 
@@ -171,8 +176,12 @@
     <p class="meta">{{ feedback_result.disclaimer }}</p>
     <form method="post" action="{{ url_for('plan_adjustment') }}">
       <div class="actions">
+        {% if feedback_result.safety_first %}
+        <button type="submit" name="decision" value="apply">確認暫停本課表主要動作</button>
+        {% else %}
         <button type="submit" name="decision" value="apply">確認套用調整建議</button>
         <button type="submit" name="decision" value="keep" class="secondary">保留原課表</button>
+        {% endif %}
       </div>
     </form>
   </div>

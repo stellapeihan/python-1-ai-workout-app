@@ -145,6 +145,9 @@ def test_plan_history_is_browser_scoped_and_excludes_limitations(client):
     assert history_response.status_code == 200
     assert "建立運動習慣課表" in body
     assert "膝蓋不適" not in body
+    with client.session_transaction() as session_data:
+        assert "limitations" not in session_data["last_form"]
+        assert session_data["last_plan"]["limitations_note"] is not None
 
     with flask_app.test_client() as another_browser:
         other_history = another_browser.get("/plan/history").get_data(as_text=True)
@@ -227,6 +230,55 @@ def test_adjustment_discomfort_is_safety_first():
     assert result["safety_first"] is True
     assert any("停止" in s for s in result["suggestions"])
     assert any("不提供診斷" in s for s in result["suggestions"])
+
+
+def test_discomfort_feedback_does_not_store_the_submitted_text(client):
+    client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell"],
+    })
+    client.post("/plan/feedback", data={
+        "difficulty": "too_hard",
+        "completed": "partial",
+        "discomfort": "膝蓋非常痛",
+    })
+
+    with client.session_transaction() as session_data:
+        assert session_data["pending_feedback"]["discomfort"] == "reported"
+        assert "膝蓋非常痛" not in str(dict(session_data))
+
+
+def test_discomfort_feedback_only_offers_confirmed_pause_and_cannot_keep_plan(client):
+    client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell"],
+    })
+    feedback_response = client.post("/plan/feedback", data={
+        "difficulty": "too_hard",
+        "completed": "partial",
+        "discomfort": "膝蓋不適",
+    })
+    body = client.get(feedback_response.headers["Location"]).get_data(as_text=True)
+
+    assert "請先停止引起不適的動作" in body
+    assert "確認暫停本課表主要動作" in body
+    assert "保留原課表" not in body
+    assert "reported</textarea>" not in body
+
+    client.post("/plan/adjustment", data={"decision": "keep"})
+    with client.session_transaction() as session_data:
+        assert session_data["last_plan"]["sessions"][0]["main"]
+        assert "pending_adjustment" in session_data
+
+    client.post("/plan/adjustment", data={"decision": "apply"})
+    with client.session_transaction() as session_data:
+        assert session_data["last_plan"]["sessions"][0]["main"] == []
 
 
 def test_adjustment_only_changes_plan_after_user_confirms(client):

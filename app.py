@@ -13,7 +13,7 @@ from plan_history import (
 from plan_generator import PlanInput, apply_adjustment, generate_plan, suggest_adjustment
 
 app = Flask(__name__)
-app.secret_key = "dev-only-mvp-secret"
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
 app.config["PLAN_HISTORY_DATABASE"] = os.path.join(app.instance_path, "plan_history.sqlite3")
 
 PLAN_HISTORY_COOKIE = "ncu_plan_history_id"
@@ -151,8 +151,16 @@ def plan():
     )
     generated = generate_plan(data)
     session["last_plan"] = generated
-    session["last_form"] = dict(form)
-    session["last_form"]["equipment"] = equipment
+    session["last_form"] = {
+        "goal": data.goal,
+        "experience": data.experience,
+        "days_per_week": days,
+        "minutes_per_session": minutes,
+        "location": data.location,
+        "equipment": equipment,
+        "preferences": data.preferences,
+        "review_period": data.review_period,
+    }
     _save_plan_history(generated)
     session.pop("pending_adjustment", None)
     session.pop("pending_feedback", None)
@@ -171,7 +179,7 @@ def plan_feedback():
         "completed": request.form.get("completed", ""),
         "time_change": request.form.get("time_change", ""),
         "equipment_change": request.form.get("equipment_change", ""),
-        "discomfort": request.form.get("discomfort", ""),
+        "discomfort": "reported" if request.form.get("discomfort", "").strip() else "",
     }
     feedback_result = suggest_adjustment(feedback)
     session["pending_adjustment"] = feedback_result
@@ -193,6 +201,11 @@ def plan_adjustment():
         session["adjustment_applied"] = session["last_plan"]["adjustment_note"]
         _save_plan_history(session["last_plan"], "adjusted")
     elif decision == "keep":
+        if session["pending_adjustment"].get("safety_first"):
+            session["adjustment_applied"] = (
+                "回報不適後無法保留原課表，請先確認暫停主要動作。"
+            )
+            return redirect(url_for("plan"))
         session["adjustment_applied"] = "已保留原課表，尚未套用任何調整。"
     else:
         return redirect(url_for("plan"))
