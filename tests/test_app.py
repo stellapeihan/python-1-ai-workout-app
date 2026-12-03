@@ -36,6 +36,9 @@ def test_index_shows_equipment(client):
     assert "不知道器材名稱？拍照找器材" in body
     assert 'href="/identify"' in body
     assert "確認後就能直接查看使用教學與安全提醒" in body
+    assert 'src="/static/images/dumbbell-photo.png" alt="啞鈴器材照片"' in body
+    assert 'src="/static/images/leg-press-photo.png" alt="腿推機器材照片"' in body
+    assert 'src="/static/images/lat-pulldown-photo.png" alt="滑輪下拉機器材照片"' in body
 
 
 def test_index_shows_trial_metrics_and_roadmap(client):
@@ -194,15 +197,15 @@ def test_identify_upload_shows_local_model_candidates_and_manual_choices(client,
     }, content_type="multipart/form-data", follow_redirects=True)
     body = resp.get_data(as_text=True)
     assert resp.status_code == 200
-    assert "模型候選結果，請對照器材示意圖後確認" in body
+    assert "模型候選結果，請對照器材照片後確認" in body
     assert "相對分數 72.0%" in body
     assert "查看啞鈴教學" in body
     assert "搜尋其他器材" in body
     assert "我確認是滑輪下拉機" in body
     assert 'class="prediction-grid"' in body
-    assert 'src="/static/images/dumbbell.svg" alt="啞鈴器材示意圖"' in body
-    assert 'src="/static/images/leg_press.svg" alt="腿推機器材示意圖"' in body
-    assert 'src="/static/images/lat_pulldown.svg" alt="滑輪下拉機器材示意圖"' in body
+    assert 'src="/static/images/dumbbell-photo.png" alt="啞鈴器材照片"' in body
+    assert 'src="/static/images/leg-press-photo.png" alt="腿推機器材照片"' in body
+    assert 'src="/static/images/lat-pulldown-photo.png" alt="滑輪下拉機器材照片"' in body
     assert 'src="/static/images/equipment-other.svg" alt="其他健身器材示意圖"' in body
 
 

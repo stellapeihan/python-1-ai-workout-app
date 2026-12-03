@@ -51,7 +51,7 @@
 
   {% if predictions %}
   <div class="notice warn">
-    <p><strong>模型候選結果，請對照器材示意圖後確認：</strong>分數是這四個候選之間的相對匹配分數，不是辨識正確率。示意圖為原創插圖，非校內實際機型照片。</p>
+    <p><strong>模型候選結果，請對照器材照片後確認：</strong>分數是這四個候選之間的相對匹配分數，不是辨識正確率。參考照片可能與現場機型不同，請同時確認器材外觀與標示。</p>
     {% if filename %}<p class="meta">已收到檔案：{{ filename }}</p>{% endif %}
     <ol class="prediction-grid" aria-label="器材辨識候選">
       {% for prediction in predictions %}
@@ -59,7 +59,7 @@
         {% if prediction.equipment_id %}
           {% for item in all_equipment %}
             {% if item.id == prediction.equipment_id %}
-        <img class="prediction-image" src="{{ item.media.image }}" alt="{{ item.name }}器材示意圖" loading="lazy">
+        <img class="prediction-image" src="{{ item.media.image }}" alt="{{ item.name }}器材照片" loading="lazy">
             {% endif %}
           {% endfor %}
         {% else %}

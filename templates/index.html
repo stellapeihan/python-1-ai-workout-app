@@ -78,7 +78,7 @@
   <div class="grid two">
     {% for item in results %}
     <article class="card">
-      <img class="equipment-thumb" src="{{ item.media.image }}" alt="" loading="lazy">
+      <img class="equipment-thumb" src="{{ item.media.image }}" alt="{{ item.name }}器材照片" loading="lazy">
       <h3><a href="{{ url_for('equipment_detail', equipment_id=item.id) }}">{{ item.name }}</a></h3>
       <p class="muted">{{ item.location_note }}</p>
       <p>

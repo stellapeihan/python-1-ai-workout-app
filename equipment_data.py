@@ -46,7 +46,7 @@ EQUIPMENT = [
             {"name": "高腳杯深蹲（Goblet Squat）", "reason": "若只有單一啞鈴，可用來練習下肢與核心穩定。"},
         ],
         "media": {
-            "image": "/static/images/dumbbell.svg",
+            "image": "/static/images/dumbbell-photo.png",
             "video": "",
             "text_alternative": "文字版：雙手持啞鈴於身側，前後腳站穩後下蹲，膝蓋朝腳尖方向，保持軀幹穩定，吐氣站起。",
         },
@@ -97,7 +97,7 @@ EQUIPMENT = [
             {"name": "坐姿腿伸機/腿屈機組合", "reason": "若想降低整體負荷或分別訓練前後側大腿，可作為替代安排。"},
         ],
         "media": {
-            "image": "/static/images/leg_press.svg",
+            "image": "/static/images/leg-press-photo.png",
             "video": "",
             "text_alternative": "文字版：背部貼緊座墊，雙腳踩踏板，屈膝下放時下背不離墊，吐氣推回並保留膝蓋微彎。",
         },
@@ -148,7 +148,7 @@ EQUIPMENT = [
             {"name": "坐姿划船機", "reason": "若目標是背部訓練，可改用划船動作模式並調整重量。"},
         ],
         "media": {
-            "image": "/static/images/lat_pulldown.svg",
+            "image": "/static/images/lat-pulldown-photo.png",
             "video": "",
             "text_alternative": "文字版：坐穩固定大腿，肩胛下沉後將握把拉至上胸，控制放回，不後仰甩動。",
         },
