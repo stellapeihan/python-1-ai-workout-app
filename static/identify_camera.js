@@ -10,9 +10,13 @@
   var photoInput = document.getElementById("photo");
   var photoPreview = document.getElementById("photo-preview");
   var status = document.getElementById("camera-status");
+  var manualConfirmation = document.getElementById("manual-confirmation");
+  var manualEquipment = document.getElementById("manual-equipment");
+  var manualConfirmButton = document.getElementById("manual-confirm");
 
   if (!startButton || !captureButton || !stopButton || !cameraPanel ||
-      !video || !canvas || !photoInput || !photoPreview || !status) {
+      !video || !canvas || !photoInput || !photoPreview || !status ||
+      !manualConfirmation || !manualEquipment || !manualConfirmButton) {
     return;
   }
 
@@ -22,6 +26,12 @@
 
   function setStatus(message) {
     status.textContent = message;
+  }
+
+  function showManualConfirmation() {
+    manualEquipment.value = "";
+    manualConfirmButton.disabled = true;
+    manualConfirmation.hidden = false;
   }
 
   function releasePreviewUrl() {
@@ -123,6 +133,17 @@
 
   startButton.addEventListener("click", startCamera);
 
+  manualEquipment.addEventListener("change", function () {
+    manualConfirmButton.disabled = !manualEquipment.value;
+  });
+
+  manualConfirmButton.addEventListener("click", function () {
+    if (!manualEquipment.value) {
+      return;
+    }
+    window.location.assign("/equipment/" + encodeURIComponent(manualEquipment.value));
+  });
+
   captureButton.addEventListener("click", function () {
     if (!stream || video.videoWidth === 0 || video.videoHeight === 0) {
       setStatus("相機畫面尚未準備好，請稍候再拍。");
@@ -149,9 +170,12 @@
         var transfer = new DataTransfer();
         transfer.items.add(photo);
         photoInput.files = transfer.files;
-        showPhotoPreview(photo);
+        var previewShown = showPhotoPreview(photo);
+        showManualConfirmation();
         stopCamera();
-        setStatus("拍照完成，照片已附加；按「送出輔助確認」繼續。");
+        setStatus(previewShown
+          ? "拍照完成。可直接手動確認器材，或選擇使用本機模型分析。"
+          : "拍照完成但無法顯示預覽；仍可手動確認器材，或使用本機模型分析。");
       } catch (error) {
         setStatus("此瀏覽器無法附加拍攝的照片；請改用下方上傳圖片。");
         console.error("Unable to attach captured photo.", error);
@@ -170,8 +194,11 @@
       return;
     }
     stopCamera();
-    showPhotoPreview(file);
-    setStatus("已選取圖片；按「送出輔助確認」繼續。");
+    var previewShown = showPhotoPreview(file);
+    showManualConfirmation();
+    setStatus(previewShown
+      ? "已選取圖片。可直接手動確認器材，或選擇使用本機模型分析。"
+      : "圖片已選取但無法顯示預覽；仍可手動確認器材，或使用本機模型分析。");
   });
 
   photoInput.form.addEventListener("submit", stopCamera);

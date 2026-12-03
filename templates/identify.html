@@ -3,9 +3,9 @@
 {% block content %}
 <section class="card">
   <h1>拍照輔助辨識</h1>
-  <p>此功能僅作為輔助入口。系統不會在辨識不確定時直接提供未驗證建議；請確認器材名稱後再查看教學。</p>
+  <p>拍照後可自行選擇器材查看教學，也可選擇本機模型產生候選；請確認器材名稱後再查看教學。</p>
   <div class="notice warn">
-    <strong>辨識範圍：</strong>本機 CLIP 模型只比較啞鈴、腿推機、滑輪下拉機及「其他」四個候選。首次使用會下載模型，可能需要等待；照片只在執行此 Flask 應用的裝置處理，不會送到雲端辨識服務。結果是候選排序，不代表正確率，請務必自行確認。
+    <strong>辨識範圍：</strong>若選擇本機模型，CLIP 只比較啞鈴、腿推機、滑輪下拉機及「其他」四個候選；首次使用會下載模型，照片由執行此 Flask 應用的裝置處理，不會送到雲端辨識服務。候選排序不代表正確率，請務必自行確認。選擇手動確認則不會上傳照片或執行模型。
   </div>
 
   <form method="post" enctype="multipart/form-data">
@@ -26,8 +26,21 @@
 
     <label for="photo">或上傳現有器材照片（支援 JPEG、PNG、WebP）</label>
     <input id="photo" name="photo" type="file" accept="image/*">
+    <div id="manual-confirmation" class="notice" hidden>
+      <p>不使用 AI，直接選擇你確認的器材。這條路徑不會上傳照片；照片只在目前瀏覽器預覽。</p>
+      <label for="manual-equipment">我確認照片中的器材是</label>
+      <select id="manual-equipment">
+        <option value="">請選擇器材</option>
+        {% for item in all_equipment %}
+        <option value="{{ item.id }}">{{ item.name }}</option>
+        {% endfor %}
+      </select>
+      <div class="actions">
+        <button id="manual-confirm" type="button" disabled>查看器材教學</button>
+      </div>
+    </div>
     <div class="actions">
-      <button type="submit">在本機分析照片</button>
+      <button type="submit">使用本機模型分析照片</button>
       <a class="btn secondary" href="{{ url_for('index') }}">改用搜尋</a>
     </div>
   </form>

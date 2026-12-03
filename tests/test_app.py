@@ -162,6 +162,10 @@ def test_identify_get(client):
     assert 'id="camera-start"' in body
     assert 'id="camera-capture"' in body
     assert 'id="photo"' in body
+    assert 'id="manual-confirmation"' in body
+    assert 'id="manual-equipment"' in body
+    assert 'id="manual-confirm" type="button" disabled' in body
+    assert 'value="dumbbell">啞鈴</option>' in body
     assert "identify_camera.js" in body
 
 
