@@ -6,16 +6,17 @@
   <p>上傳單一器材照片，系統會比對目前收錄的器材，並提供可能的結果供你確認。</p>
   <div class="notice warn">
     <strong>本機辨識說明：</strong>
-    照片只會在這台電腦上辨識，不會傳送至 OpenAI 或其他辨識服務，也不會保存。第一次使用需下載辨識模型，請保持網路連線並稍候。本模型尚未使用中大健身房照片驗證，辨識可能錯誤；請先確認器材，不代表安全性判斷。
+    照片只會在這台電腦上辨識，不會傳送至 OpenAI 或其他辨識服務，也不會保存。較大的照片會先在瀏覽器縮小再上傳，以減少傳輸時間。第一次使用需下載辨識模型，請保持網路連線並稍候。本模型尚未使用中大健身房照片驗證，辨識可能錯誤；請先確認器材，不代表安全性判斷。
   </div>
 
-  <form method="post" enctype="multipart/form-data">
+  <form id="identify-form" method="post" enctype="multipart/form-data">
     <label for="photo">選擇器材照片（JPG、PNG 或 WebP，最大 8 MB）</label>
     <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
     <div class="actions">
-      <button type="submit">送出照片辨識</button>
+      <button id="identify-submit" type="submit">送出照片辨識</button>
       <a class="btn secondary" href="{{ url_for('index') }}">改用搜尋</a>
     </div>
+    <p id="identify-status" class="notice warn" role="status" aria-live="polite" hidden></p>
   </form>
 
   {% if error %}
@@ -47,4 +48,5 @@
   </div>
   {% endif %}
 </section>
+<script src="{{ url_for('static', filename='identify.js') }}" defer></script>
 {% endblock %}
