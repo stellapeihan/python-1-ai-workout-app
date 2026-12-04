@@ -1,6 +1,6 @@
 import pytest
 
-from image_recognition import select_candidate
+from image_recognition import MIN_EQUIPMENT_SIMILARITY, select_candidate
 
 
 @pytest.fixture
@@ -14,10 +14,25 @@ def candidate_predictions():
 
 
 def test_select_candidate_returns_only_clear_top_match(candidate_predictions):
-    predictions = select_candidate(candidate_predictions)
+    predictions = select_candidate(
+        candidate_predictions,
+        max_equipment_similarity=MIN_EQUIPMENT_SIMILARITY,
+    )
 
     assert len(predictions) == 1
     assert predictions[0]["equipment_id"] == "leg_press"
+
+
+def test_select_candidate_rejects_low_equipment_similarity_even_when_device_ranks_first(
+    candidate_predictions,
+):
+    predictions = select_candidate(
+        candidate_predictions,
+        max_equipment_similarity=0.2667,
+    )
+
+    assert len(predictions) == 1
+    assert predictions[0]["equipment_id"] is None
 
 
 @pytest.mark.parametrize(
@@ -33,7 +48,10 @@ def test_select_candidate_returns_two_closest_options_when_uncertain(
     for prediction, score in zip(candidate_predictions, scores):
         prediction["score"] = score
 
-    predictions = select_candidate(candidate_predictions)
+    predictions = select_candidate(
+        candidate_predictions,
+        max_equipment_similarity=MIN_EQUIPMENT_SIMILARITY,
+    )
 
     assert len(predictions) == 2
     assert predictions == sorted(
@@ -51,7 +69,10 @@ def test_select_candidate_returns_only_other_when_it_is_a_clear_match(
     ):
         prediction["score"] = score
 
-    predictions = select_candidate(candidate_predictions)
+    predictions = select_candidate(
+        candidate_predictions,
+        max_equipment_similarity=MIN_EQUIPMENT_SIMILARITY,
+    )
 
     assert len(predictions) == 1
     assert predictions[0]["equipment_id"] is None

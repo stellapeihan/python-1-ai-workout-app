@@ -7,6 +7,7 @@ from PIL import Image
 MODEL_ID = "openai/clip-vit-base-patch32"
 MIN_MATCH_SCORE = 0.5
 MIN_SCORE_MARGIN = 0.1
+MIN_EQUIPMENT_SIMILARITY = 0.29
 
 _CANDIDATES = (
     {
@@ -101,12 +102,18 @@ def identify_equipment(image: Image.Image) -> list[EquipmentPrediction]:
     with torch.inference_mode():
         logits = model(**inputs).logits_per_image[0]
         class_logits = []
+        equipment_prompt_logits = []
         start = 0
         for candidate in _CANDIDATES:
             end = start + len(candidate["prompts"])
-            class_logits.append(logits[start:end].mean())
+            prompt_logits = logits[start:end]
+            class_logits.append(prompt_logits.mean())
+            if candidate["equipment_id"] is not None:
+                equipment_prompt_logits.extend(prompt_logits.tolist())
             start = end
         scores = torch.stack(class_logits).softmax(dim=0).tolist()
+
+    max_equipment_similarity = max(equipment_prompt_logits) / model.logit_scale.exp().item()
 
     predictions: list[EquipmentPrediction] = [
         {
@@ -116,12 +123,26 @@ def identify_equipment(image: Image.Image) -> list[EquipmentPrediction]:
         }
         for candidate, score in zip(_CANDIDATES, scores)
     ]
-    return select_candidate(predictions)
+    return select_candidate(
+        predictions,
+        max_equipment_similarity=max_equipment_similarity,
+    )
 
 
 def select_candidate(
     predictions: list[EquipmentPrediction],
+    *,
+    max_equipment_similarity: float,
 ) -> list[EquipmentPrediction]:
+    if max_equipment_similarity < MIN_EQUIPMENT_SIMILARITY:
+        other_candidate = next(
+            (prediction for prediction in predictions if prediction["equipment_id"] is None),
+            None,
+        )
+        if other_candidate is None:
+            raise ValueError("Open-set rejection requires an 'other' candidate.")
+        return [other_candidate]
+
     ranked = sorted(predictions, key=lambda prediction: prediction["score"], reverse=True)
     best = ranked[0]
     second = ranked[1]
