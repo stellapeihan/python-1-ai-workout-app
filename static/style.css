@@ -68,6 +68,10 @@ th { background: #f7faf5; }
 .prediction-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 0; margin: 16px 0; list-style: none; }
 .prediction-card { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .prediction-image { display: block; width: 100%; height: 240px; object-fit: contain; border-radius: 8px; background: #fff; }
+.prediction-references { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 8px; }
+.prediction-reference { min-width: 0; margin: 0; }
+.prediction-reference-image { display: block; width: 100%; height: 140px; object-fit: contain; border-radius: 8px; background: #fff; }
+.prediction-reference figcaption { margin-top: 4px; overflow-wrap: anywhere; }
 .prediction-card h3 { margin: 12px 0 4px; }
 .prediction-card .meta { margin: 0 0 12px; }
 .camera-preview { width: 100%; max-width: 640px; border-radius: 10px; background: #111; }

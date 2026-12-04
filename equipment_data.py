@@ -47,6 +47,16 @@ EQUIPMENT = [
         ],
         "media": {
             "image": "/static/images/dumbbell-photo.png",
+            "comparison_images": [
+                {
+                    "url": "/static/images/dumbbell-reference-2.jpg",
+                    "alt": "手持啞鈴的近照",
+                    "creator": "Nenad Stojkovic",
+                    "license": "CC BY 2.0",
+                    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+                    "source_url": "https://commons.wikimedia.org/wiki/File:Close-up_Hand_holding_dumbbell_in_gym.jpg",
+                },
+            ],
             "video": "",
             "text_alternative": "文字版：雙手持啞鈴於身側，前後腳站穩後下蹲，膝蓋朝腳尖方向，保持軀幹穩定，吐氣站起。",
         },
@@ -98,6 +108,16 @@ EQUIPMENT = [
         ],
         "media": {
             "image": "/static/images/leg-press-photo.png",
+            "comparison_images": [
+                {
+                    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Girl_playing_weights_with_legs_on_the_exercise_machine.jpg/500px-Girl_playing_weights_with_legs_on_the_exercise_machine.jpg",
+                    "alt": "使用腿推機的照片",
+                    "creator": "Nenad Stojkovic",
+                    "license": "CC BY 2.0",
+                    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+                    "source_url": "https://commons.wikimedia.org/wiki/File:Girl_playing_weights_with_legs_on_the_exercise_machine.jpg",
+                },
+            ],
             "video": "",
             "text_alternative": "文字版：背部貼緊座墊，雙腳踩踏板，屈膝下放時下背不離墊，吐氣推回並保留膝蓋微彎。",
         },
@@ -149,6 +169,16 @@ EQUIPMENT = [
         ],
         "media": {
             "image": "/static/images/lat-pulldown-photo.png",
+            "comparison_images": [
+                {
+                    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Lat_pulldown_machine_20180112.jpg/500px-Lat_pulldown_machine_20180112.jpg",
+                    "alt": "滑輪下拉機的照片",
+                    "creator": "Santeri Viinamäki",
+                    "license": "CC BY-SA 4.0",
+                    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                    "source_url": "https://commons.wikimedia.org/wiki/File:Lat_pulldown_machine_20180112.jpg",
+                },
+            ],
             "video": "",
             "text_alternative": "文字版：坐穩固定大腿，肩胛下沉後將握把拉至上胸，控制放回，不後仰甩動。",
         },
