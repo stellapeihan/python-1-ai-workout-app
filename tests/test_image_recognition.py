@@ -23,6 +23,16 @@ def test_select_candidate_returns_only_clear_top_match(candidate_predictions):
     assert predictions[0]["equipment_id"] == "leg_press"
 
 
+def test_select_candidate_accepts_threshold_override(candidate_predictions):
+    predictions = select_candidate(
+        candidate_predictions,
+        max_equipment_similarity=0.26,
+        min_equipment_similarity=0.25,
+    )
+
+    assert predictions[0]["equipment_id"] == "leg_press"
+
+
 def test_select_candidate_rejects_low_equipment_similarity_even_when_device_ranks_first(
     candidate_predictions,
 ):

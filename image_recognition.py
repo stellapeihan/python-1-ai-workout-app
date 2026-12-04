@@ -7,7 +7,7 @@ from PIL import Image
 MODEL_ID = "openai/clip-vit-base-patch32"
 MIN_MATCH_SCORE = 0.5
 MIN_SCORE_MARGIN = 0.1
-MIN_EQUIPMENT_SIMILARITY = 0.29
+MIN_EQUIPMENT_SIMILARITY = 0.27
 
 _CANDIDATES = (
     {
@@ -85,7 +85,9 @@ def _load_model() -> tuple[Any, Any, Any]:
     return torch, model, processor
 
 
-def identify_equipment(image: Image.Image) -> list[EquipmentPrediction]:
+def score_equipment_candidates(
+    image: Image.Image,
+) -> tuple[list[EquipmentPrediction], float]:
     torch, model, processor = _load_model()
     prompts = [
         prompt
@@ -123,6 +125,11 @@ def identify_equipment(image: Image.Image) -> list[EquipmentPrediction]:
         }
         for candidate, score in zip(_CANDIDATES, scores)
     ]
+    return predictions, float(max_equipment_similarity)
+
+
+def identify_equipment(image: Image.Image) -> list[EquipmentPrediction]:
+    predictions, max_equipment_similarity = score_equipment_candidates(image)
     return select_candidate(
         predictions,
         max_equipment_similarity=max_equipment_similarity,
@@ -133,8 +140,9 @@ def select_candidate(
     predictions: list[EquipmentPrediction],
     *,
     max_equipment_similarity: float,
+    min_equipment_similarity: float = MIN_EQUIPMENT_SIMILARITY,
 ) -> list[EquipmentPrediction]:
-    if max_equipment_similarity < MIN_EQUIPMENT_SIMILARITY:
+    if max_equipment_similarity < min_equipment_similarity:
         other_candidate = next(
             (prediction for prediction in predictions if prediction["equipment_id"] is None),
             None,

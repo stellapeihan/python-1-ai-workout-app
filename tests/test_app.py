@@ -141,9 +141,24 @@ def test_equipment_detail_has_safety_and_review(client):
     body = resp.get_data(as_text=True)
     assert "審閱狀態" in body
     assert "示範草稿 - 尚未經專業審閱" in body
+    assert "資料來源與整理方式" in body
+    assert "https://exrx.net/WeightExercises/Quadriceps/DBLunge" in body
+    assert "本頁內容為示範摘要，非逐字翻譯" in body
     assert "停止訓練" in body or "立即停止" in body
     assert "替代" in body
     assert "/plan?equipment=dumbbell" in body
+
+
+def test_each_equipment_detail_has_a_relevant_reference(client):
+    references = {
+        "leg_press": "https://exrx.net/WeightExercises/Quadriceps/SL45LegPress",
+        "lat_pulldown": "https://exrx.net/WeightExercises/LatissimusDorsi/CBFrontPulldown",
+    }
+
+    for equipment_id, source_url in references.items():
+        response = client.get(f"/equipment/{equipment_id}")
+        assert response.status_code == 200
+        assert source_url in response.get_data(as_text=True)
 
 
 def test_equipment_link_prefills_plan_equipment(client):
@@ -168,6 +183,8 @@ def test_identify_get(client):
     assert 'id="camera-start"' in body
     assert 'id="camera-capture"' in body
     assert 'id="photo"' in body
+    assert "一次只拍一個主要器材" in body
+    assert "不會逐一偵測" in body
     assert 'id="manual-confirmation"' in body
     assert 'id="manual-equipment"' in body
     assert 'id="manual-confirm" type="button" disabled' in body

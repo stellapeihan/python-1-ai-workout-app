@@ -1,0 +1,110 @@
+{
+  "dataset_version": 1,
+  "notes": [
+    "Small fixed evaluation set for the CLIP image classifier; results are not a general accuracy estimate.",
+    "Calibration images are for threshold exploration. Holdout images must not be used to adjust prompts or thresholds.",
+    "Project demo images were already present in the repository; their original license metadata is not recorded here.",
+    "An item-specific source URL is null when it could not be verified; provider, creator, and license details are retained."
+  ],
+  "samples": [
+    {
+      "id": "dumbbell-project-demo",
+      "path": "static/images/dumbbell-photo.png",
+      "expected_equipment_id": "dumbbell",
+      "split": "calibration",
+      "creator": "Existing project demonstration image",
+      "source": "Existing project asset",
+      "source_url": null,
+      "license": "Not recorded in repository",
+      "license_url": null
+    },
+    {
+      "id": "leg-press-project-demo",
+      "path": "static/images/leg-press-photo.png",
+      "expected_equipment_id": "leg_press",
+      "split": "calibration",
+      "creator": "Existing project demonstration image",
+      "source": "Existing project asset",
+      "source_url": null,
+      "license": "Not recorded in repository",
+      "license_url": null
+    },
+    {
+      "id": "lat-pulldown-project-demo",
+      "path": "static/images/lat-pulldown-photo.png",
+      "expected_equipment_id": "lat_pulldown",
+      "split": "calibration",
+      "creator": "Existing project demonstration image",
+      "source": "Existing project asset",
+      "source_url": null,
+      "license": "Not recorded in repository",
+      "license_url": null
+    },
+    {
+      "id": "dumbbell-close-up-holdout",
+      "path": "static/images/dumbbell-reference-2.jpg",
+      "expected_equipment_id": "dumbbell",
+      "split": "holdout",
+      "creator": "Nenad Stojkovic",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Close-up_Hand_holding_dumbbell_in_gym.jpg",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/"
+    },
+    {
+      "id": "leg-press-machine-holdout",
+      "path": "tests/data/image_recognition/leg-press-machine.jpg",
+      "expected_equipment_id": "leg_press",
+      "split": "holdout",
+      "creator": "haswell.fitness Equipment from China",
+      "source": "Flickr via Openverse",
+      "source_url": "https://www.flickr.com/photos/127311295@N06/36384351884",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+    },
+    {
+      "id": "lat-pulldown-in-use-holdout",
+      "path": "tests/data/image_recognition/lat-pulldown.jpg",
+      "expected_equipment_id": "lat_pulldown",
+      "split": "holdout",
+      "creator": "LookBetterNaked",
+      "source": "Flickr via Openverse",
+      "source_url": "https://www.flickr.com/photos/64436065@N05/5998745062",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/"
+    },
+    {
+      "id": "water-bottle-calibration",
+      "path": "tests/data/image_recognition/water-bottle.jpg",
+      "expected_equipment_id": null,
+      "split": "calibration",
+      "creator": "Muffet",
+      "source": "Flickr via Openverse",
+      "source_url": null,
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/"
+    },
+    {
+      "id": "notebook-calibration",
+      "path": "tests/data/image_recognition/notebook.jpg",
+      "expected_equipment_id": null,
+      "split": "calibration",
+      "creator": "waferboard",
+      "source": "Flickr via Openverse",
+      "source_url": null,
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/"
+    },
+    {
+      "id": "smartphone-holdout",
+      "path": "tests/data/image_recognition/smartphone.jpg",
+      "expected_equipment_id": null,
+      "split": "holdout",
+      "creator": "pixellaphoto",
+      "source": "Flickr via Openverse",
+      "source_url": null,
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ]
+}
