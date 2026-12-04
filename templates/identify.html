@@ -65,20 +65,24 @@
         {% if prediction.equipment_id %}
           {% for item in all_equipment %}
             {% if item.id == prediction.equipment_id %}
-        <img class="prediction-image" src="{{ item.media.image }}" alt="{{ item.name }}器材照片" loading="lazy">
-        {% if item.media.comparison_images %}
-        <div class="prediction-references" aria-label="{{ item.name }}補充對照照片">
+        <div class="prediction-gallery" aria-label="{{ item.name }}器材照片對照">
+          <figure class="prediction-photo">
+            <img class="prediction-gallery-image" src="{{ item.media.image }}" alt="{{ item.name }}器材照片" loading="lazy">
+            <figcaption class="prediction-photo-caption">器材照片</figcaption>
+          </figure>
           {% for reference in item.media.comparison_images %}
-          <figure class="prediction-reference">
-            <img class="prediction-reference-image" src="{{ reference.url }}" alt="{{ reference.alt }}" loading="lazy">
-            <figcaption class="meta">
-              <a href="{{ reference.source_url }}" target="_blank" rel="noopener noreferrer">照片來源：{{ reference.creator }}</a>
-              · <a href="{{ reference.license_url }}" target="_blank" rel="noopener noreferrer">{{ reference.license }}</a>
+          <figure class="prediction-photo">
+            <img class="prediction-gallery-image" src="{{ reference.url }}" alt="{{ reference.alt }}" loading="lazy">
+            <figcaption class="prediction-photo-caption">
+              <div>補充對照照片</div>
+              <div class="meta">
+                <a href="{{ reference.source_url }}" target="_blank" rel="noopener noreferrer">照片來源：{{ reference.creator }}</a>
+                · <a href="{{ reference.license_url }}" target="_blank" rel="noopener noreferrer">{{ reference.license }}</a>
+              </div>
             </figcaption>
           </figure>
           {% endfor %}
         </div>
-        {% endif %}
             {% endif %}
           {% endfor %}
         {% else %}

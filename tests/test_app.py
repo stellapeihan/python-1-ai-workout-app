@@ -218,7 +218,10 @@ def test_identify_shows_equipment_comparison_photo_and_attribution(client, monke
     body = resp.get_data(as_text=True)
 
     assert resp.status_code == 200
-    assert "腿推機補充對照照片" in body
+    assert "腿推機器材照片對照" in body
+    assert body.count('class="prediction-gallery-image"') == 2
+    assert "器材照片" in body
+    assert "補充對照照片" in body
     assert "500px-Girl_playing_weights_with_legs_on_the_exercise_machine.jpg" in body
     assert "照片來源：Nenad Stojkovic" in body
     assert "CC BY 2.0" in body

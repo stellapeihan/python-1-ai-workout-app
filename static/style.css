@@ -68,10 +68,11 @@ th { background: #f7faf5; }
 .prediction-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 0; margin: 16px 0; list-style: none; }
 .prediction-card { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .prediction-image { display: block; width: 100%; height: 240px; object-fit: contain; border-radius: 8px; background: #fff; }
-.prediction-references { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 8px; }
-.prediction-reference { min-width: 0; margin: 0; }
-.prediction-reference-image { display: block; width: 100%; height: 140px; object-fit: contain; border-radius: 8px; background: #fff; }
-.prediction-reference figcaption { margin-top: 4px; overflow-wrap: anywhere; }
+.prediction-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0 12px; }
+.prediction-photo { min-width: 0; margin: 0; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.prediction-gallery-image { display: block; width: 100%; height: 220px; object-fit: contain; border-radius: 6px; background: #f7faf5; }
+.prediction-photo-caption { margin-top: 8px; font-size: 0.9rem; font-weight: 600; }
+.prediction-card .prediction-photo-caption .meta { margin: 4px 0 0; overflow-wrap: anywhere; font-weight: 400; line-height: 1.4; }
 .prediction-card h3 { margin: 12px 0 4px; }
 .prediction-card .meta { margin: 0 0 12px; }
 .camera-preview { width: 100%; max-width: 640px; border-radius: 10px; background: #111; }
@@ -85,6 +86,10 @@ th { background: #f7faf5; }
 .inline-check { display: flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; }
 .inline-check input { width: auto; }
 @media (max-width: 640px) { th, td { font-size: 0.92rem; } }
+@media (max-width: 520px) {
+  .prediction-gallery { grid-template-columns: 1fr; }
+  .prediction-gallery-image { height: 200px; }
+}
 
 input[type="date"] { width: 100%; padding: 10px 12px; border: 1px solid #c9d6c6; border-radius: 8px; font: inherit; background: #fff; }
 .equipment-thumb { width: 100%; height: 220px; object-fit: contain; border: 1px solid var(--border); border-radius: 10px; background: #fff; margin-bottom: 12px; }
