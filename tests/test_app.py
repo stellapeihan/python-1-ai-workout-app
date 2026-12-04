@@ -204,6 +204,26 @@ def test_identify_upload_shows_only_top_local_model_candidate(client, monkeypatc
     assert 'src="/static/images/dumbbell-photo.png" alt="啞鈴器材照片"' in body
 
 
+def test_identify_displays_two_candidates_when_model_is_uncertain(client, monkeypatch):
+    monkeypatch.setattr("app.identify_equipment", lambda image: [
+        {"equipment_id": None, "name": "其他／不在示範範圍", "score": 0.48},
+        {"equipment_id": "leg_press", "name": "腿推機", "score": 0.42},
+    ])
+    image = BytesIO()
+    Image.new("RGB", (16, 16), color="gray").save(image, format="PNG")
+    image.seek(0)
+
+    resp = client.post("/identify", data={
+        "photo": (image, "equipment.png", "image/png"),
+    }, content_type="multipart/form-data", follow_redirects=True)
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert "模型無法明確區分以下候選" in body
+    assert "腿推機" in body
+    assert "其他／不在示範範圍" in body
+
+
 def test_identify_rejects_oversized_upload(client):
     resp = client.post("/identify", data={
         "photo": (BytesIO(b"x" * (10 * 1024 * 1024 + 1)), "large.png", "image/png"),

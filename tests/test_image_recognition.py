@@ -28,7 +28,7 @@ def test_select_candidate_returns_only_clear_top_match(candidate_predictions):
         [0.56, 0.5, 0.04, 0.04],
     ],
 )
-def test_select_candidate_returns_other_when_match_is_uncertain(
+def test_select_candidate_returns_two_closest_options_when_uncertain(
     candidate_predictions, scores
 ):
     for prediction, score in zip(candidate_predictions, scores):
@@ -36,5 +36,9 @@ def test_select_candidate_returns_other_when_match_is_uncertain(
 
     predictions = select_candidate(candidate_predictions)
 
-    assert len(predictions) == 1
-    assert predictions[0]["equipment_id"] is None
+    assert len(predictions) == 2
+    assert predictions == sorted(
+        candidate_predictions,
+        key=lambda prediction: prediction["score"],
+        reverse=True,
+    )[:2]

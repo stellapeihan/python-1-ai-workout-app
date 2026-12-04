@@ -5,7 +5,7 @@
   <h1>拍照輔助辨識</h1>
   <p>拍照或上傳照片後，按「使用本機模型分析照片」取得器材候選；確認候選後點「查看教學」，即可查看使用前檢查、調整方式、動作步驟與安全提醒。也可改為手動選擇器材。</p>
   <div class="notice warn">
-    <strong>辨識範圍：</strong>若選擇本機模型，CLIP 只比較啞鈴、腿推機、滑輪下拉機及「其他」四個類別；只顯示最可能的一項。分數偏低或候選接近時會改顯示「其他」，避免硬猜。首次使用會下載模型，照片由執行此 Flask 應用的裝置處理，不會送到雲端辨識服務。候選分數不代表正確率，請務必自行確認。
+    <strong>辨識範圍：</strong>若選擇本機模型，CLIP 只比較啞鈴、腿推機、滑輪下拉機及「其他」四個類別。辨識較明確時顯示最可能的一項；分數偏低或候選接近時，會顯示最接近的兩項供你比對，不會自動確認。首次使用會下載模型，照片由執行此 Flask 應用的裝置處理，不會送到雲端辨識服務。候選分數不代表正確率，請務必自行確認。
   </div>
 
   <form method="post" enctype="multipart/form-data">
@@ -51,7 +51,11 @@
 
   {% if predictions %}
   <div class="notice warn">
+    {% if predictions|length > 1 %}
+    <p><strong>模型無法明確區分以下候選：</strong>請比較實體照片，自行確認器材後再看教學。若都不像，請改用搜尋。</p>
+    {% else %}
     <p><strong>模型候選結果，請對照器材照片後確認：</strong>分數是這四個候選之間的相對匹配分數，不是辨識正確率。參考照片可能與現場機型不同，請同時確認器材外觀與標示。</p>
+    {% endif %}
     {% if filename %}<p class="meta">已收到檔案：{{ filename }}</p>{% endif %}
     <ol class="prediction-grid" aria-label="器材辨識候選">
       {% for prediction in predictions %}

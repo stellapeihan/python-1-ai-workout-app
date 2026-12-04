@@ -123,7 +123,6 @@ def select_candidate(
     predictions: list[EquipmentPrediction],
 ) -> list[EquipmentPrediction]:
     ranked = sorted(predictions, key=lambda prediction: prediction["score"], reverse=True)
-    other = next(prediction for prediction in ranked if prediction["equipment_id"] is None)
     best = ranked[0]
     second = ranked[1]
 
@@ -132,7 +131,7 @@ def select_candidate(
         or best["score"] < MIN_MATCH_SCORE
         or best["score"] - second["score"] < MIN_SCORE_MARGIN
     ):
-        return [other]
+        return ranked[:2]
 
     return [best]
 
