@@ -23,7 +23,6 @@ def test_select_candidate_returns_only_clear_top_match(candidate_predictions):
 @pytest.mark.parametrize(
     "scores",
     [
-        [0.12, 0.11, 0.07, 0.7],
         [0.44, 0.4, 0.08, 0.08],
         [0.56, 0.5, 0.04, 0.04],
     ],
@@ -42,3 +41,17 @@ def test_select_candidate_returns_two_closest_options_when_uncertain(
         key=lambda prediction: prediction["score"],
         reverse=True,
     )[:2]
+
+
+def test_select_candidate_returns_only_other_when_it_is_a_clear_match(
+    candidate_predictions,
+):
+    for prediction, score in zip(
+        candidate_predictions, [0.253, 0.01, 0.005, 0.732]
+    ):
+        prediction["score"] = score
+
+    predictions = select_candidate(candidate_predictions)
+
+    assert len(predictions) == 1
+    assert predictions[0]["equipment_id"] is None

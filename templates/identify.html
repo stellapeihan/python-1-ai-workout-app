@@ -51,7 +51,9 @@
 
   {% if predictions %}
   <div class="notice warn">
-    {% if predictions|length > 1 %}
+    {% if predictions|length == 1 and not predictions[0].equipment_id %}
+    <p><strong>照片較符合「其他／不在示範範圍」</strong>，模型沒有足夠依據將它判定為已收錄器材。</p>
+    {% elif predictions|length > 1 %}
     <p><strong>模型無法明確區分以下候選：</strong>請比較實體照片，自行確認器材後再看教學。若都不像，請改用搜尋。</p>
     {% else %}
     <p><strong>模型候選結果，請對照器材照片後確認：</strong>分數是這四個候選之間的相對匹配分數，不是辨識正確率。參考照片可能與現場機型不同，請同時確認器材外觀與標示。</p>
@@ -74,7 +76,11 @@
         <p class="meta">相對分數 {{ "%.1f"|format(prediction.score * 100) }}%（非正確率）</p>
         <a class="btn" href="{{ url_for('equipment_detail', equipment_id=prediction.equipment_id) }}">查看{{ prediction.name }}教學</a>
         {% else %}
-        <p class="meta">辨識分數不足或候選接近，請自行確認器材。</p>
+        {% if predictions|length > 1 %}
+        <p class="meta">此為其中一個不確定候選；請比對照片或改用搜尋。</p>
+        {% else %}
+        <p class="meta">這不是器材辨識正確率；模型未將照片判為已收錄器材。</p>
+        {% endif %}
         <a class="btn secondary" href="{{ url_for('index') }}">搜尋其他器材</a>
         {% endif %}
       </li>

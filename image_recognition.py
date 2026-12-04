@@ -128,6 +128,13 @@ def select_candidate(
 
     if (
         best["equipment_id"] is None
+        and best["score"] >= MIN_MATCH_SCORE
+        and best["score"] - second["score"] >= MIN_SCORE_MARGIN
+    ):
+        return [best]
+
+    if (
+        best["equipment_id"] is None
         or best["score"] < MIN_MATCH_SCORE
         or best["score"] - second["score"] < MIN_SCORE_MARGIN
     ):

@@ -224,6 +224,31 @@ def test_identify_displays_two_candidates_when_model_is_uncertain(client, monkey
     assert "其他／不在示範範圍" in body
 
 
+def test_identify_does_not_show_equipment_candidate_when_other_is_clear(
+    client, monkeypatch
+):
+    monkeypatch.setattr("app.identify_equipment", lambda image: [
+        {
+            "equipment_id": None,
+            "name": "其他／不在示範範圍",
+            "score": 0.732,
+        },
+    ])
+    image = BytesIO()
+    Image.new("RGB", (16, 16), color="gray").save(image, format="PNG")
+    image.seek(0)
+
+    resp = client.post("/identify", data={
+        "photo": (image, "homework.png", "image/png"),
+    }, content_type="multipart/form-data", follow_redirects=True)
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert "照片較符合「其他／不在示範範圍」" in body
+    assert "模型未將照片判為已收錄器材" in body
+    assert "查看啞鈴教學" not in body
+
+
 def test_identify_rejects_oversized_upload(client):
     resp = client.post("/identify", data={
         "photo": (BytesIO(b"x" * (10 * 1024 * 1024 + 1)), "large.png", "image/png"),
