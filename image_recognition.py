@@ -5,29 +5,45 @@ from typing import Any, Optional, TypedDict
 from PIL import Image
 
 MODEL_ID = "openai/clip-vit-base-patch32"
-MIN_MATCH_SCORE = 0.45
-MIN_SCORE_MARGIN = 0.04
+MIN_MATCH_SCORE = 0.5
+MIN_SCORE_MARGIN = 0.1
 
 _CANDIDATES = (
     {
         "equipment_id": "dumbbell",
         "name": "啞鈴",
-        "prompt": "many dumbbells arranged on a weight rack",
+        "prompts": (
+            "a close-up photo of a single hex dumbbell with a short handle between two weighted ends",
+            "a single adjustable dumbbell weight used in one hand for weightlifting",
+            "a rack of dumbbells and free weights",
+        ),
     },
     {
         "equipment_id": "leg_press",
         "name": "腿推機",
-        "prompt": "a seated leg press machine viewed from the side",
+        "prompts": (
+            "a leg press weight machine with seat, back rest and angled foot platform",
+            "a person seated in a leg press machine pushing a large platform with both feet",
+            "a side view of a 45 degree leg press machine with a large angled foot plate",
+        ),
     },
     {
         "equipment_id": "lat_pulldown",
         "name": "滑輪下拉機",
-        "prompt": "a lat pulldown weight machine with a seat and an overhead pull-down bar",
+        "prompts": (
+            "a seated lat pulldown cable machine with a long bar hanging from an overhead pulley",
+            "a gym cable machine with a seat and a lat pulldown bar",
+            "a person seated at a lat pulldown machine pulling a bar down toward the chest",
+        ),
     },
     {
         "equipment_id": None,
         "name": "其他／不在示範範圍",
-        "prompt": "an empty room without exercise equipment",
+        "prompts": (
+            "a gym treadmill",
+            "a stationary exercise bike in a gym",
+            "a rowing machine in a gym",
+        ),
     },
 )
 
@@ -70,15 +86,27 @@ def _load_model() -> tuple[Any, Any, Any]:
 
 def identify_equipment(image: Image.Image) -> list[EquipmentPrediction]:
     torch, model, processor = _load_model()
+    prompts = [
+        prompt
+        for candidate in _CANDIDATES
+        for prompt in candidate["prompts"]
+    ]
     inputs = processor(
-        text=[candidate["prompt"] for candidate in _CANDIDATES],
+        text=prompts,
         images=image,
         return_tensors="pt",
         padding=True,
     )
 
     with torch.inference_mode():
-        scores = model(**inputs).logits_per_image[0].softmax(dim=0).tolist()
+        logits = model(**inputs).logits_per_image[0]
+        class_logits = []
+        start = 0
+        for candidate in _CANDIDATES:
+            end = start + len(candidate["prompts"])
+            class_logits.append(logits[start:end].mean())
+            start = end
+        scores = torch.stack(class_logits).softmax(dim=0).tolist()
 
     predictions: list[EquipmentPrediction] = [
         {

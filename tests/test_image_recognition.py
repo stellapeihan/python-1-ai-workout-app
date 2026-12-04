@@ -25,6 +25,7 @@ def test_select_candidate_returns_only_clear_top_match(candidate_predictions):
     [
         [0.12, 0.11, 0.07, 0.7],
         [0.44, 0.4, 0.08, 0.08],
+        [0.56, 0.5, 0.04, 0.04],
     ],
 )
 def test_select_candidate_returns_other_when_match_is_uncertain(

@@ -66,10 +66,11 @@
         <img class="prediction-image" src="{{ url_for('static', filename='images/equipment-other.svg') }}" alt="其他健身器材示意圖" loading="lazy">
         {% endif %}
         <h3>{{ prediction.name }}</h3>
-        <p class="meta">相對分數 {{ "%.1f"|format(prediction.score * 100) }}%</p>
         {% if prediction.equipment_id %}
+        <p class="meta">相對分數 {{ "%.1f"|format(prediction.score * 100) }}%（非正確率）</p>
         <a class="btn" href="{{ url_for('equipment_detail', equipment_id=prediction.equipment_id) }}">查看{{ prediction.name }}教學</a>
         {% else %}
+        <p class="meta">辨識分數不足或候選接近，請自行確認器材。</p>
         <a class="btn secondary" href="{{ url_for('index') }}">搜尋其他器材</a>
         {% endif %}
       </li>
