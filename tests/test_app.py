@@ -94,6 +94,7 @@ def test_safety_confidence_calculator_is_available(client):
     assert 'id="operation-confidence-1"' in body
     assert 'id="process-understanding-5"' in body
     assert 'id="safety-confidence-result"' in body
+    assert "不是 AI 對器材或動作安全性的評分" in body
     assert "安全信心度：" in body
     assert "總分 ${totalScore} / 50" in body
 
@@ -219,9 +220,12 @@ def test_identify_upload_shows_local_model_candidates_and_manual_choices(client,
     body = resp.get_data(as_text=True)
     assert resp.status_code == 200
     assert "模型候選結果，請對照器材照片後確認" in body
-    assert "相對分數 72.0%" in body
-    assert "查看啞鈴教學" in body
-    assert "搜尋其他器材" in body
+    assert "模型優先建議" in body
+    assert "其他候選" in body
+    assert "候選相對匹配分數（排序參考）：72.0%" in body
+    assert "不代表辨識正確率或器材安全評分" in body
+    assert "我確認是啞鈴，查看教學" in body
+    assert "這些都不符合？搜尋器材" in body
     assert "我確認是滑輪下拉機" in body
     assert 'class="prediction-grid"' in body
     assert 'src="/static/images/dumbbell-photo.png" alt="啞鈴器材照片"' in body

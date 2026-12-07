@@ -51,7 +51,7 @@
 
   {% if predictions %}
   <div class="notice warn">
-    <p><strong>模型候選結果，請對照器材照片後確認：</strong>分數是這四個候選之間的相對匹配分數，不是辨識正確率。參考照片可能與現場機型不同，請同時確認器材外觀與標示。</p>
+    <p><strong>模型候選結果，請對照器材照片後確認：</strong>依四個候選的相對匹配分數排序；分數只供排序參考，不代表辨識正確率或器材安全評分。請先確認第一項建議的外觀與標示；若不符合，可選擇其他候選或改用搜尋。</p>
     {% if filename %}<p class="meta">已收到檔案：{{ filename }}</p>{% endif %}
     <ol class="prediction-grid" aria-label="器材辨識候選">
       {% for prediction in predictions %}
@@ -66,11 +66,16 @@
         <img class="prediction-image" src="{{ url_for('static', filename='images/equipment-other.svg') }}" alt="其他健身器材示意圖" loading="lazy">
         {% endif %}
         <h3>{{ prediction.name }}</h3>
-        <p class="meta">相對分數 {{ "%.1f"|format(prediction.score * 100) }}%</p>
-        {% if prediction.equipment_id %}
-        <a class="btn" href="{{ url_for('equipment_detail', equipment_id=prediction.equipment_id) }}">查看{{ prediction.name }}教學</a>
+        {% if loop.first %}
+        <p class="meta"><strong>模型優先建議</strong></p>
         {% else %}
-        <a class="btn secondary" href="{{ url_for('index') }}">搜尋其他器材</a>
+        <p class="meta">其他候選</p>
+        {% endif %}
+        <p class="meta">候選相對匹配分數（排序參考）：{{ "%.1f"|format(prediction.score * 100) }}%</p>
+        {% if prediction.equipment_id %}
+        <a class="btn" href="{{ url_for('equipment_detail', equipment_id=prediction.equipment_id) }}">我確認是{{ prediction.name }}，查看教學</a>
+        {% else %}
+        <a class="btn secondary" href="{{ url_for('index') }}">這些都不符合？搜尋器材</a>
         {% endif %}
       </li>
       {% endfor %}
