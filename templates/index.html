@@ -33,8 +33,9 @@
   <section class="card">
     <h2>搜尋器材</h2>
     <form id="equipmentSearchForm" method="get" action="{{ url_for('index') }}">
-      <label for="q">器材、別名、肌群或訓練目標</label>
-      <input id="q" name="q" type="text" value="{{ query }}" placeholder="例如：啞鈴、背部、增肌">
+      <label for="q">器材中英文名稱、別名、肌群或訓練目標</label>
+      <input id="q" name="q" type="text" value="{{ query }}" placeholder="例如：啞鈴、Dumbbell、Leg Press Machine、背部">
+      <p class="meta">可輸入器材上的英文名稱；英文不區分大小寫，空格或連字號不影響搜尋。</p>
       <label for="muscle">目標肌群</label>
       <select id="muscle" name="muscle">
         <option value="">全部肌群</option>

@@ -4,11 +4,15 @@ Content status: sample/demo data only. All entries must be reviewed by qualified
 professionals before production use.
 """
 
+import re
+import unicodedata
+
+
 EQUIPMENT = [
     {
         "id": "dumbbell",
         "name": "啞鈴",
-        "aliases": ["啞鈴", "dumbbell", "自由重量"],
+        "aliases": ["啞鈴", "dumbbell", "dumbbells", "自由重量", "free weight", "free weights"],
         "muscle_groups": ["上肢", "胸", "肩", "背", "手臂", "核心"],
         "training_purposes": ["增肌", "提升肌力", "一般體能", "建立運動習慣"],
         "level": "新手可，在指導下使用",
@@ -60,7 +64,10 @@ EQUIPMENT = [
     {
         "id": "leg_press",
         "name": "腿推機",
-        "aliases": ["腿推機", "leg press", "蹬腿機"],
+        "aliases": [
+            "腿推機", "leg press", "leg press machine", "seated leg press",
+            "45 degree leg press", "leg press sled", "蹬腿機", "坐姿腿推機",
+        ],
         "muscle_groups": ["下肢", "股四頭肌", "臀部"],
         "training_purposes": ["增肌", "提升肌力", "一般體能"],
         "level": "新手可，在熟悉調整後使用",
@@ -111,7 +118,11 @@ EQUIPMENT = [
     {
         "id": "lat_pulldown",
         "name": "滑輪下拉機",
-        "aliases": ["滑輪下拉機", "lat pulldown", "下拉機"],
+        "aliases": [
+            "滑輪下拉機", "lat pulldown", "lat pulldown machine",
+            "lat pull down", "cable lat pulldown", "pulldown machine",
+            "下拉機", "高位下拉機",
+        ],
         "muscle_groups": ["背部", "上肢", "二頭肌"],
         "training_purposes": ["增肌", "提升肌力", "一般體能"],
         "level": "新手可，在調整座椅與重量後使用",
@@ -166,8 +177,13 @@ def get_equipment_by_id(equipment_id: str):
     return next((item for item in EQUIPMENT if item["id"] == equipment_id), None)
 
 
+def _normalize_search_text(text: str) -> str:
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    return re.sub(r"[\s\-_./()]+", "", normalized)
+
+
 def search_equipment(query: str = "", muscle_group: str = "", training_purpose: str = ""):
-    query = (query or "").strip().casefold()
+    query = _normalize_search_text(query or "")
     muscle_group = (muscle_group or "").strip()
     training_purpose = (training_purpose or "").strip()
     results = []
@@ -178,7 +194,9 @@ def search_equipment(query: str = "", muscle_group: str = "", training_purpose: 
             *item["muscle_groups"],
             *item["training_purposes"],
         ]
-        query_hit = not query or any(query in text.casefold() for text in searchable_text)
+        query_hit = not query or any(
+            query in _normalize_search_text(text) for text in searchable_text
+        )
         muscle_hit = not muscle_group or muscle_group in item["muscle_groups"]
         purpose_hit = not training_purpose or training_purpose in item["training_purposes"]
         if query_hit and muscle_hit and purpose_hit:

@@ -120,6 +120,27 @@ def test_search_by_name(client):
     assert "/equipment/lat_pulldown" not in body
 
 
+@pytest.mark.parametrize(
+    ("query", "equipment_id"),
+    [
+        ("Dumbbell", "dumbbell"),
+        ("DUMBBELLS", "dumbbell"),
+        ("free weights", "dumbbell"),
+        ("Leg Press Machine", "leg_press"),
+        ("leg-press", "leg_press"),
+        ("坐姿腿推機", "leg_press"),
+        ("Lat Pull Down", "lat_pulldown"),
+        ("cable-lat pulldown", "lat_pulldown"),
+        ("高位下拉機", "lat_pulldown"),
+    ],
+)
+def test_search_by_bilingual_equipment_name(client, query, equipment_id):
+    body = client.get("/", query_string={"q": query}).get_data(as_text=True)
+    assert f"/equipment/{equipment_id}" in body
+    for other_id in {"dumbbell", "leg_press", "lat_pulldown"} - {equipment_id}:
+        assert f"/equipment/{other_id}" not in body
+
+
 def test_search_by_training_purpose(client):
     resp = client.get("/?purpose=建立運動習慣")
     body = resp.get_data(as_text=True)
