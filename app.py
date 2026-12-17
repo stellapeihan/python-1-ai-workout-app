@@ -29,7 +29,7 @@ from plan_history import (
 from plan_generator import PlanInput, apply_adjustment, generate_plan, suggest_adjustment
 
 app = Flask(__name__)
-app.secret_key = "dev-only-mvp-secret"
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
 app.config["WORKOUT_LOG_DATABASE"] = os.path.join(app.instance_path, "workout_logs.sqlite3")
 app.config["PLAN_HISTORY_DATABASE"] = os.path.join(app.instance_path, "plan_history.sqlite3")
 
@@ -245,11 +245,11 @@ def identify():
             "error": "請選擇一張器材照片。",
         }
         return redirect(url_for("identify"))
-    if not file.mimetype or not file.mimetype.startswith("image/"):
+    if file.mimetype not in {"image/jpeg", "image/png", "image/webp"}:
         session["identify_result"] = {
             "predictions": None,
             "filename": None,
-            "error": "檔案格式不是圖片，請重新選擇器材照片。",
+            "error": "目前只支援 JPG、PNG 或 WebP 格式的照片。",
         }
         return redirect(url_for("identify"))
 
@@ -325,8 +325,16 @@ def plan():
     )
     generated = generate_plan(data)
     session["last_plan"] = generated
-    session["last_form"] = dict(form)
-    session["last_form"]["equipment"] = equipment
+    session["last_form"] = {
+        "goal": data.goal,
+        "experience": data.experience,
+        "days_per_week": days,
+        "minutes_per_session": minutes,
+        "location": data.location,
+        "equipment": equipment,
+        "preferences": data.preferences,
+        "review_period": data.review_period,
+    }
     _save_plan_history(generated)
     session.pop("pending_adjustment", None)
     session.pop("pending_feedback", None)

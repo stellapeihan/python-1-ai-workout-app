@@ -53,6 +53,12 @@ python app.py
 
 啟動後開啟 http://127.0.0.1:5000 。
 
+## 部署設定
+
+正式部署前請設定持續固定且不可公開的 `FLASK_SECRET_KEY` 環境變數；未設定時，程式只會使用每次啟動重新產生的臨時密鑰，重啟後現有 session 將失效。請勿在程式碼或版本控制中提交正式密鑰。
+
+照片辨識使用本機 [CLIP 模型](https://huggingface.co/openai/clip-vit-base-patch32)，不需要 API 金鑰或 API 額度；照片不會離開這台電腦。較大的照片會先在瀏覽器本機縮小至最長邊 1280 像素，以減少上傳時間。第一次辨識時需連網下載模型檔，之後由 CPU 在本機執行，速度依電腦效能而異。模型會將照片與目前收錄的器材比對，依相似度提供候選排序，由使用者確認，不會自動判定器材。此通用模型尚未以中大健身房照片驗證，正式使用前應先以實際器材照片進行試用評估。
+
 ## 測試
 
 ```powershell
@@ -64,6 +70,7 @@ pytest -q
 
 - `app.py` - Flask 路由與頁面流程
 - `equipment_data.py` - 器材示範資料（含審閱狀態、來源、更新日期）
+- `image_recognition.py` - 照片前處理與本機 CLIP 器材辨識
 - `plan_generator.py` - 保守的規則式課表產生與調整建議
 - `plan_history.py` - SQLite 課表歷史與 90 天保留期限
 - `templates/` - Jinja HTML 模板
