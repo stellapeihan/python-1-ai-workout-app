@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}五人試用回饋 - NCU 健身器材指南{% endblock %}
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='pilot_feedback.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>五人試用回饋</h1>
+  <p>使用同一個器材搜尋任務，記錄試用前後的搜尋時間、課表完成情形、信心與流程理解度。僅輸入 P1–P5 代碼，不填姓名或健康資料。</p>
+</section>
+
+<div class="notice warn">
+  <strong>資料使用說明：</strong>回饋只儲存在目前瀏覽器，不會上傳；更換瀏覽器或清除網站資料可能遺失。完成試用後請匯出 CSV 備份。尚未收集的回覆不會被當作成功或失敗。
+</div>
+
+<section class="card">
+  <h2>輸入一位參與者的回饋</h2>
+  <form id="pilotFeedbackForm">
+    <div class="row">
+      <div>
+        <label for="pilotCode">匿名代碼</label>
+        <select id="pilotCode" name="participantCode" required>
+          <option value="P1">P1</option>
+          <option value="P2">P2</option>
+          <option value="P3">P3</option>
+          <option value="P4">P4</option>
+          <option value="P5">P5</option>
+        </select>
+      </div>
+      <div>
+        <label for="searchBefore">試用前搜尋時間（秒）</label>
+        <input id="searchBefore" name="searchBefore" type="number" min="0.1" max="3600" step="0.1" required>
+      </div>
+      <div>
+        <label for="searchAfter">試用後搜尋時間（秒）</label>
+        <input id="searchAfter" name="searchAfter" type="number" min="0.1" max="3600" step="0.1" required>
+      </div>
+      <div>
+        <label for="planCompleted">是否完成第一份課表訓練</label>
+        <select id="planCompleted" name="planCompleted" required>
+          <option value="" selected disabled>請選擇</option>
+          <option value="yes">是</option>
+          <option value="no">否</option>
+        </select>
+      </div>
+    </div>
+
+    <h3>試用前自評（1–5 分）</h3>
+    <div class="row">
+      <div>
+        <label for="confidenceBefore">器材操作信心</label>
+        <select id="confidenceBefore" name="confidenceBefore" required>
+          <option value="" selected disabled>請選擇 1–5 分</option>
+          <option value="1">1 - 很沒信心</option><option value="2">2</option>
+          <option value="3">3</option><option value="4">4</option><option value="5">5 - 很有信心</option>
+        </select>
+      </div>
+      <div>
+        <label for="understandingBefore">流程理解度</label>
+        <select id="understandingBefore" name="understandingBefore" required>
+          <option value="" selected disabled>請選擇 1–5 分</option>
+          <option value="1">1 - 很不清楚</option><option value="2">2</option>
+          <option value="3">3</option><option value="4">4</option><option value="5">5 - 很清楚</option>
+        </select>
+      </div>
+    </div>
+
+    <h3>試用後自評（1–5 分）</h3>
+    <div class="row">
+      <div>
+        <label for="confidenceAfter">器材操作信心</label>
+        <select id="confidenceAfter" name="confidenceAfter" required>
+          <option value="" selected disabled>請選擇 1–5 分</option>
+          <option value="1">1 - 很沒信心</option><option value="2">2</option>
+          <option value="3">3</option><option value="4">4</option><option value="5">5 - 很有信心</option>
+        </select>
+      </div>
+      <div>
+        <label for="understandingAfter">流程理解度</label>
+        <select id="understandingAfter" name="understandingAfter" required>
+          <option value="" selected disabled>請選擇 1–5 分</option>
+          <option value="1">1 - 很不清楚</option><option value="2">2</option>
+          <option value="3">3</option><option value="4">4</option><option value="5">5 - 很清楚</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="adjustmentAssessed">是否實際評估過調整建議</label>
+        <select id="adjustmentAssessed" name="adjustmentAssessed" required>
+          <option value="no">尚未評估</option>
+          <option value="yes">有評估</option>
+        </select>
+      </div>
+      <div id="adjustmentReasonableField" hidden>
+        <label for="adjustmentReasonable">是否認為建議保守且未增加負荷</label>
+        <select id="adjustmentReasonable" name="adjustmentReasonable">
+          <option value="" selected disabled>請選擇</option>
+          <option value="yes">是</option>
+          <option value="no">否</option>
+        </select>
+      </div>
+    </div>
+    <label for="pilotNotes">困惑步驟或匿名意見（選填，不要填個資/健康資訊）</label>
+    <textarea id="pilotNotes" name="notes" maxlength="300"></textarea>
+    <div class="actions">
+      <button id="savePilotFeedback" type="submit">儲存或更新參與者</button>
+      <button id="exportPilotFeedback" type="button" class="secondary">匯出 CSV</button>
+      <button id="clearPilotFeedback" type="button" class="secondary">清除所有試用資料</button>
+    </div>
+    <p id="pilotFeedbackStatus" class="meta" role="status" aria-live="polite"></p>
+  </form>
+</section>
+
+<section class="card pilot-summary">
+  <h2>目前試用摘要</h2>
+  <p id="pilotSampleStatus" class="meta" role="status" aria-live="polite"></p>
+  <div class="grid two">
+    <article class="notice">
+      <h3>搜尋效率</h3>
+      <p id="pilotSearchMetric" class="meta"></p>
+    </article>
+    <article class="notice">
+      <h3>課表可執行度</h3>
+      <p id="pilotCompletionMetric" class="meta"></p>
+    </article>
+    <article class="notice">
+      <h3>操作信心與流程理解</h3>
+      <p id="pilotConfidenceMetric" class="meta"></p>
+    </article>
+    <article class="notice">
+      <h3>調整建議合理性</h3>
+      <p id="pilotAdjustmentMetric" class="meta"></p>
+    </article>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>代碼</th><th>搜尋前/後（秒）</th><th>完成課表</th><th>信心前/後</th><th>理解前/後</th><th>建議評估</th><th>操作</th></tr>
+      </thead>
+      <tbody id="pilotFeedbackRows"></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

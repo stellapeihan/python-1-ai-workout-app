@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}近三個月課表歷史 - NCU 健身器材指南{% endblock %}
+{% block content %}
+<section class="card">
+  <p><a href="{{ url_for('plan') }}">← 返回產生課表</a></p>
+  <h1>近三個月課表歷史</h1>
+  <p>只在此瀏覽器保存最近 90 天產生或確認調整的課表。傷病、疼痛等限制提醒不會記入歷史。</p>
+
+  {% if history %}
+  <div class="actions">
+    <a class="btn secondary" href="{{ url_for('export_plan_history') }}">匯出歷史（JSON）</a>
+    <form method="post" action="{{ url_for('remove_plan_history') }}" onsubmit="return confirm('確定刪除此瀏覽器的所有課表歷史嗎？');">
+      <button class="secondary" type="submit">清除所有歷史</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+{% if history %}
+  {% for record in history %}
+  <article class="card history-card">
+    <h2>{{ record.plan.goal }}課表</h2>
+    <p class="meta">
+      {{ record.created_at }} UTC
+      {% if record.event_type == "adjusted" %}｜使用者確認調整{% else %}｜新產生{% endif %}
+    </p>
+    <p>經驗：{{ record.plan.experience }}｜每週 {{ record.plan.days_per_week }} 天｜每次 {{ record.plan.minutes_per_session }} 分鐘｜地點：{{ record.plan.location }}</p>
+    {% if record.plan.review_period %}
+    <p class="meta">檢視期間（非成果保證）：{{ record.plan.review_period }}</p>
+    {% endif %}
+
+    <details>
+      <summary>查看這份課表</summary>
+      {% for session_plan in record.plan.sessions %}
+      <h3>{{ session_plan.day }}（{{ session_plan.focus }}，約 {{ session_plan.duration_minutes }} 分鐘）</h3>
+      <p><strong>暖身</strong></p>
+      <ul class="list-clean">{% for item in session_plan.warmup %}<li>{{ item }}</li>{% endfor %}</ul>
+      <ul class="list-clean">
+        {% for exercise in session_plan.main %}
+        <li>
+          <strong>{{ exercise.name }}</strong>：{{ exercise.sets }} 組 × {{ exercise.reps_or_time }}，休息 {{ exercise.rest }}。
+          負荷原則：{{ exercise.load_principle }} 替代動作：{{ exercise.alternative }}
+          <a href="{{ exercise.demo_link }}">查看器材指南</a>
+        </li>
+        {% else %}
+        <li>主要動作已暫停。</li>
+        {% endfor %}
+      </ul>
+      <p><strong>收操</strong></p>
+      <ul class="list-clean">{% for item in session_plan.cooldown %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% endfor %}
+      <h3>一般注意事項</h3>
+      <ul class="list-clean">{% for note in record.plan.general_notes %}<li>{{ note }}</li>{% endfor %}</ul>
+      {% if record.plan.adjustment_note %}
+      <p class="meta">{{ record.plan.adjustment_note }}</p>
+      {% endif %}
+    </details>
+  </article>
+  {% endfor %}
+{% else %}
+<div class="notice">最近 90 天還沒有課表歷史。產生課表後會顯示在這裡。</div>
+{% endif %}
+{% endblock %}

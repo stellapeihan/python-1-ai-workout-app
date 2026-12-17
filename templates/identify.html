@@ -3,16 +3,44 @@
 {% block content %}
 <section class="card">
   <h1>拍照輔助辨識</h1>
-  <p>此功能僅作為輔助入口。系統不會在辨識不確定時直接提供未驗證建議；請確認器材名稱後再查看教學。</p>
+  <p>拍照或上傳照片後，按「使用本機模型分析照片」取得器材候選；確認候選後點「查看教學」，即可查看使用前檢查、調整方式、動作步驟與安全提醒。也可改為手動選擇器材。</p>
   <div class="notice warn">
-    <strong>重要：</strong>目前為 MVP 示範版，未使用真實影像辨識模型。若你上傳照片，系統只會提供保守的確認流程，不會自動判定器材安全性或適用性。
+    <strong>辨識範圍：</strong>若選擇本機模型，CLIP 只比較啞鈴、腿推機、滑輪下拉機及「其他」四個候選；首次使用會下載模型，照片由執行此 Flask 應用的裝置處理，不會送到雲端辨識服務。候選排序不代表正確率，請務必自行確認。選擇手動確認則不會上傳照片或執行模型。
   </div>
 
   <form method="post" enctype="multipart/form-data">
-    <label for="photo">上傳器材照片（選填，用於輔助確認）</label>
-    <input id="photo" name="photo" type="file" accept="image/*">
     <div class="actions">
-      <button type="submit">送出輔助確認</button>
+      <button id="camera-start" type="button">開啟相機</button>
+      <button id="camera-capture" type="button" disabled>拍照</button>
+      <button id="camera-stop" class="btn secondary" type="button" hidden>關閉相機</button>
+    </div>
+    <p class="meta">首次使用需允許瀏覽器存取相機；相機功能需使用 HTTPS 或 localhost。若裝置或瀏覽器不支援，仍可改為上傳圖片。</p>
+    <p id="camera-status" class="notice" role="status" aria-live="polite">
+      按「開啟相機」後，允許瀏覽器使用相機即可拍照。
+    </p>
+    <div id="camera-panel" hidden>
+      <video id="camera-preview" class="camera-preview" autoplay playsinline muted aria-label="相機即時預覽"></video>
+    </div>
+    <canvas id="camera-canvas" hidden></canvas>
+    <img id="photo-preview" class="photo-preview" alt="器材照片預覽" hidden>
+
+    <label for="photo">或上傳現有器材照片（支援 JPEG、PNG、WebP）</label>
+    <input id="photo" name="photo" type="file" accept="image/*">
+    <div id="manual-confirmation" class="notice" hidden>
+      <p>不使用 AI，直接選擇你確認的器材。這條路徑不會上傳照片；照片只在目前瀏覽器預覽。</p>
+      <label for="manual-equipment">我確認照片中的器材是</label>
+      <select id="manual-equipment">
+        <option value="">請選擇器材</option>
+        {% for item in all_equipment %}
+        <option value="{{ item.id }}">{{ item.name }}</option>
+        {% endfor %}
+      </select>
+      <div class="actions">
+        <button id="manual-confirm" type="button" disabled>查看器材教學</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="submit">使用本機模型分析照片</button>
       <a class="btn secondary" href="{{ url_for('index') }}">改用搜尋</a>
     </div>
   </form>
@@ -21,11 +49,38 @@
   <div class="notice danger">{{ error }}</div>
   {% endif %}
 
-  {% if confidence %}
+  {% if predictions %}
   <div class="notice warn">
-    <p><strong>無法高信心辨識。</strong>目前沒有影像辨識模型，系統不會依照片或檔名推測器材，也不會提供未驗證建議。</p>
+    <p><strong>模型候選結果，請對照器材照片後確認：</strong>依四個候選的相對匹配分數排序；分數只供排序參考，不代表辨識正確率或器材安全評分。請先確認第一項建議的外觀與標示；若不符合，可選擇其他候選或改用搜尋。</p>
     {% if filename %}<p class="meta">已收到檔案：{{ filename }}</p>{% endif %}
-    <p>請改用器材搜尋，或手動選擇你確認的器材：</p>
+    <ol class="prediction-grid" aria-label="器材辨識候選">
+      {% for prediction in predictions %}
+      <li class="prediction-card">
+        {% if prediction.equipment_id %}
+          {% for item in all_equipment %}
+            {% if item.id == prediction.equipment_id %}
+        <img class="prediction-image" src="{{ item.media.image }}" alt="{{ item.name }}器材照片" loading="lazy">
+            {% endif %}
+          {% endfor %}
+        {% else %}
+        <img class="prediction-image" src="{{ url_for('static', filename='images/equipment-other.svg') }}" alt="其他健身器材示意圖" loading="lazy">
+        {% endif %}
+        <h3>{{ prediction.name }}</h3>
+        {% if loop.first %}
+        <p class="meta"><strong>模型優先建議</strong></p>
+        {% else %}
+        <p class="meta">其他候選</p>
+        {% endif %}
+        <p class="meta">候選相對匹配分數（排序參考）：{{ "%.1f"|format(prediction.score * 100) }}%</p>
+        {% if prediction.equipment_id %}
+        <a class="btn" href="{{ url_for('equipment_detail', equipment_id=prediction.equipment_id) }}">我確認是{{ prediction.name }}，查看教學</a>
+        {% else %}
+        <a class="btn secondary" href="{{ url_for('index') }}">這些都不符合？搜尋器材</a>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    <p>也可以直接選擇你已確認的器材：</p>
     <div class="actions">
       <a class="btn secondary" href="{{ url_for('index') }}">前往器材搜尋</a>
       {% for item in all_equipment %}
@@ -35,4 +90,8 @@
   </div>
   {% endif %}
 </section>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='identify_camera.js') }}" defer></script>
 {% endblock %}

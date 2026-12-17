@@ -97,7 +97,8 @@
     <input type="hidden" name="session_index" value="{{ loop.index0 }}">
     <h4>匿名試用完成紀錄</h4>
     <p class="meta">這是五人試用用的動作完成紀錄，與下方只保存在瀏覽器的個人訓練紀錄分開。請勿填姓名或敏感健康資料。</p>
-    <table>
+    <div class="table-scroll" role="region" aria-label="課表動作明細" tabindex="0">
+    <table class="plan-table">
       <thead><tr><th>動作</th><th>目標肌群</th><th>組數/次數或時間</th><th>休息</th><th>重量/負荷原則</th><th>替代動作</th><th>教學</th><th>本次完成</th></tr></thead>
       <tbody>
         {% for ex in session_plan.main %}
@@ -114,6 +115,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
 
     <div class="row">
       <div>
@@ -135,7 +137,18 @@
         </select>
       </div>
     </div>
-    <p class="meta">勾選本次完成所有組數的主要動作後儲存。只有完成所有主要動作才計為完整完成；紀錄僅包含試用代碼、完成數量與難度，寫入應用程式的 SQLite 資料庫。</p>
+    <fieldset class="fieldset">
+      <legend>未完成或卡住的原因（選填，可複選）</legend>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="equipment_not_found">找不到器材</label>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="equipment_unavailable">器材不可用</label>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="instructions_unclear">說明不清楚</label>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="time_insufficient">時間不夠</label>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="movement_too_difficult">動作太難</label>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="stopped_for_discomfort">因不適停止（不記錄細節）</label>
+      <label class="inline-check"><input type="checkbox" name="completion_reasons" value="other">其他</label>
+      <p class="meta">不需填寫病史、姓名或其他症狀細節。</p>
+    </fieldset>
+    <p class="meta">勾選本次完成所有組數的主要動作後儲存。只有完成所有主要動作才計為完整完成；紀錄僅包含試用代碼、完成數量、難度及選填原因類別，寫入應用程式的 SQLite 資料庫。</p>
     <div class="actions"><button type="submit">儲存本次完成紀錄</button></div>
   </form>
   {% else %}
@@ -157,7 +170,7 @@
   <p class="meta">以下只顯示目前試用代碼的最近 20 筆紀錄。試用代碼用於去識別化分析，不是登入憑證。</p>
   {% if workout_logs %}
   <table>
-    <thead><tr><th>紀錄時間</th><th>訓練日</th><th>主要動作完成數</th><th>完成率</th><th>狀態</th><th>感受難度</th></tr></thead>
+    <thead><tr><th>紀錄時間</th><th>訓練日</th><th>主要動作完成數</th><th>完成率</th><th>狀態</th><th>感受難度</th><th>遇到的困難</th></tr></thead>
     <tbody>
       {% for log in workout_logs %}
       <tr>
@@ -167,6 +180,7 @@
         <td>{{ log.completion_percent }}%</td>
         <td>{{ log.status }}</td>
         <td>{{ difficulty_labels[log.difficulty] }}</td>
+        <td>{% if log.completion_reasons %}{{ log.completion_reasons|join("、") }}{% else %}—{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -266,6 +280,35 @@
           <option value="completed">完成</option>
           <option value="partial">部分完成</option>
           <option value="skipped">未完成</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="logExercise">主要動作或器材（選填）</label>
+        <input id="logExercise" name="exercise" type="text" maxlength="100" placeholder="例如：腿推機">
+      </div>
+      <div>
+        <label for="logWeight">重量（公斤，選填）</label>
+        <input id="logWeight" name="weight" type="number" min="0" max="500" step="0.5">
+      </div>
+      <div>
+        <label for="logSets">組數（選填）</label>
+        <input id="logSets" name="sets" type="number" min="1" max="50">
+      </div>
+      <div>
+        <label for="logReps">次數或時間（選填）</label>
+        <input id="logReps" name="reps" type="text" maxlength="30" placeholder="例如：8-12 次 / 30 秒">
+      </div>
+      <div>
+        <label for="logDifficulty">主觀難度（1–5，選填）</label>
+        <select id="logDifficulty" name="difficulty">
+          <option value="">不評分</option>
+          <option value="1">1 - 非常輕鬆</option>
+          <option value="2">2 - 輕鬆</option>
+          <option value="3">3 - 適中</option>
+          <option value="4">4 - 困難</option>
+          <option value="5">5 - 非常困難</option>
         </select>
       </div>
     </div>
