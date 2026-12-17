@@ -436,7 +436,7 @@ def plan_feedback():
         "completed": request.form.get("completed", ""),
         "time_change": request.form.get("time_change", ""),
         "equipment_change": request.form.get("equipment_change", ""),
-        "discomfort": request.form.get("discomfort", ""),
+        "discomfort": "reported" if request.form.get("discomfort", "").strip() else "",
     }
     feedback_result = suggest_adjustment(feedback)
     session["pending_adjustment"] = feedback_result
@@ -458,6 +458,11 @@ def plan_adjustment():
         session["adjustment_applied"] = session["last_plan"]["adjustment_note"]
         _save_plan_history(session["last_plan"], "adjusted")
     elif decision == "keep":
+        if session["pending_adjustment"].get("safety_first"):
+            session["adjustment_applied"] = (
+                "回報不適後無法保留原課表，請先確認暫停主要動作。"
+            )
+            return redirect(url_for("plan"))
         session["adjustment_applied"] = "已保留原課表，尚未套用任何調整。"
     else:
         return redirect(url_for("plan"))

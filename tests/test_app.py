@@ -235,6 +235,9 @@ def test_identify_get(client):
     assert 'id="manual-confirm" type="button" disabled' in body
     assert 'value="dumbbell">啞鈴</option>' in body
     assert "identify_camera.js" in body
+    assert 'id="identify-submit"' in body
+    assert 'id="identify-status"' in body
+    assert "identify_upload.js" in body
 
 
 def test_identify_post_without_file(client):
@@ -615,6 +618,56 @@ def test_keeping_original_plan_discards_pending_adjustment(client):
         assert session_data["last_plan"]["sessions"][0]["main"][0]["sets"] == 2
         assert "pending_adjustment" not in session_data
         assert session_data["adjustment_applied"] == "已保留原課表，尚未套用任何調整。"
+
+
+def test_discomfort_feedback_does_not_store_free_text_or_keep_original_plan(client):
+    client.post("/plan", data={
+        "goal": "habit",
+        "experience": "beginner",
+        "days_per_week": "2",
+        "minutes_per_session": "30",
+        "equipment": ["dumbbell"],
+    })
+    symptom_details = "肩膀痛，晚上也會痛"
+    feedback_response = client.post("/plan/feedback", data={
+        "difficulty": "too_hard",
+        "completed": "partial",
+        "time_change": "same",
+        "equipment_change": "same",
+        "discomfort": symptom_details,
+    })
+
+    with client.session_transaction() as session_data:
+        assert session_data["pending_feedback"]["discomfort"] == "reported"
+        assert symptom_details not in str(session_data)
+
+    feedback_page = client.get(feedback_response.headers["Location"])
+    body = feedback_page.get_data(as_text=True)
+    assert "安全優先" in body
+    assert symptom_details not in body
+    assert "確認暫停本課表主要動作" in body
+    assert "保留原課表" not in body
+    assert '<textarea id="discomfort" name="discomfort"' in body
+    assert "reported</textarea>" not in body
+
+    keep_response = client.post("/plan/adjustment", data={"decision": "keep"})
+    assert keep_response.status_code == 302
+    with client.session_transaction() as session_data:
+        assert "pending_adjustment" in session_data
+        assert "pending_feedback" in session_data
+        assert any(
+            session_plan["main"] for session_plan in session_data["last_plan"]["sessions"]
+        )
+        assert session_data["adjustment_applied"].startswith("回報不適")
+
+    apply_response = client.post("/plan/adjustment", data={"decision": "apply"})
+    assert apply_response.status_code == 302
+    with client.session_transaction() as session_data:
+        assert all(
+            not session_plan["main"]
+            for session_plan in session_data["last_plan"]["sessions"]
+        )
+        assert "pending_feedback" not in session_data
 
 
 def test_confirming_discomfort_pauses_plan_movements():
