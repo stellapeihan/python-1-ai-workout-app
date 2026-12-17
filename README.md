@@ -60,6 +60,7 @@ pytest -q
 - `templates/` - Jinja HTML 模板
 - `static/` - CSS 與示意圖
 - `tests/` - pytest 測試
+- `docs/ai_collaboration_log.md` - 專案從 MVP 到目前版本的 AI 協作歷程摘要
 
 ## 資料與安全原則
 
