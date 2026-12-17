@@ -64,6 +64,17 @@
     {% endfor %}
   </ul>
 
+  <h2>資料來源與整理方式</h2>
+  <p>以下參考資料用於核對動作步驟與目標肌群；本頁內容為示範摘要，非逐字翻譯。器材檢查、設定與安全提醒尚未經專業審閱，實際操作請依器材型號手冊及合格專業人員指導。</p>
+  <ul class="list-clean">
+    {% for reference in item.references %}
+    <li>
+      <a href="{{ reference.url }}" target="_blank" rel="noopener noreferrer">{{ reference.title }} — {{ reference.publisher }}</a>
+      <span class="meta">（參考範圍：{{ reference.scope }}）</span>
+    </li>
+    {% endfor %}
+  </ul>
+
   <div class="actions">
     <a class="btn" href="{{ url_for('plan', equipment=item.id) }}">用這個器材產生課表</a>
   </div>

@@ -203,9 +203,24 @@ def test_equipment_detail_has_safety_and_review(client):
     body = resp.get_data(as_text=True)
     assert "審閱狀態" in body
     assert "示範草稿 - 尚未經專業審閱" in body
+    assert "資料來源與整理方式" in body
+    assert "https://exrx.net/WeightExercises/Quadriceps/DBLunge" in body
+    assert "本頁內容為示範摘要，非逐字翻譯" in body
     assert "停止訓練" in body or "立即停止" in body
     assert "替代" in body
     assert "/plan?equipment=dumbbell" in body
+
+
+def test_each_equipment_detail_has_a_relevant_reference(client):
+    references = {
+        "leg_press": "https://exrx.net/WeightExercises/Quadriceps/SL45LegPress",
+        "lat_pulldown": "https://exrx.net/WeightExercises/LatissimusDorsi/CBFrontPulldown",
+    }
+
+    for equipment_id, source_url in references.items():
+        response = client.get(f"/equipment/{equipment_id}")
+        assert response.status_code == 200
+        assert source_url in response.get_data(as_text=True)
 
 
 def test_equipment_link_prefills_plan_equipment(client):
@@ -230,6 +245,8 @@ def test_identify_get(client):
     assert 'id="camera-start"' in body
     assert 'id="camera-capture"' in body
     assert 'id="photo"' in body
+    assert "一次只拍一個主要器材" in body
+    assert "不會逐一偵測" in body
     assert 'id="manual-confirmation"' in body
     assert 'id="manual-equipment"' in body
     assert 'id="manual-confirm" type="button" disabled' in body
@@ -246,12 +263,9 @@ def test_identify_post_without_file(client):
     assert "請選擇一張器材照片" in resp.get_data(as_text=True)
 
 
-def test_identify_upload_shows_local_model_candidates_and_manual_choices(client, monkeypatch):
+def test_identify_upload_shows_only_top_local_model_candidate(client, monkeypatch):
     monkeypatch.setattr("app.identify_equipment", lambda image: [
         {"equipment_id": "dumbbell", "name": "啞鈴", "score": 0.72},
-        {"equipment_id": "leg_press", "name": "腿推機", "score": 0.15},
-        {"equipment_id": "lat_pulldown", "name": "滑輪下拉機", "score": 0.08},
-        {"equipment_id": None, "name": "其他／不在示範範圍", "score": 0.05},
     ])
     image = BytesIO()
     Image.new("RGB", (16, 16), color="gray").save(image, format="PNG")
@@ -263,18 +277,99 @@ def test_identify_upload_shows_local_model_candidates_and_manual_choices(client,
     body = resp.get_data(as_text=True)
     assert resp.status_code == 200
     assert "模型候選結果，請對照器材照片後確認" in body
-    assert "模型優先建議" in body
-    assert "其他候選" in body
-    assert "候選相對匹配分數（排序參考）：72.0%" in body
-    assert "不代表辨識正確率或器材安全評分" in body
+    assert "模型候選" in body
+    assert "候選相對匹配分數（排序參考，非正確率）：72.0%" in body
     assert "我確認是啞鈴，查看教學" in body
-    assert "這些都不符合？搜尋器材" in body
-    assert "我確認是滑輪下拉機" in body
+    assert body.count('class="prediction-card"') == 1
     assert 'class="prediction-grid"' in body
     assert 'src="/static/images/dumbbell-photo.png" alt="啞鈴器材照片"' in body
-    assert 'src="/static/images/leg-press-photo.png" alt="腿推機器材照片"' in body
-    assert 'src="/static/images/lat-pulldown-photo.png" alt="滑輪下拉機器材照片"' in body
-    assert 'src="/static/images/equipment-other.svg" alt="其他健身器材示意圖"' in body
+
+
+def test_identify_shows_equipment_comparison_photo_and_attribution(client, monkeypatch):
+    monkeypatch.setattr("app.identify_equipment", lambda image: [
+        {"equipment_id": "leg_press", "name": "腿推機", "score": 0.72},
+    ])
+    image = BytesIO()
+    Image.new("RGB", (16, 16), color="gray").save(image, format="PNG")
+    image.seek(0)
+
+    resp = client.post("/identify", data={
+        "photo": (image, "equipment.png", "image/png"),
+    }, content_type="multipart/form-data", follow_redirects=True)
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert "腿推機器材照片對照" in body
+    assert body.count('class="prediction-gallery-image"') == 2
+    assert "器材照片" in body
+    assert "補充對照照片" in body
+    assert "500px-Girl_playing_weights_with_legs_on_the_exercise_machine.jpg" in body
+    assert "照片來源：Nenad Stojkovic" in body
+    assert "CC BY 2.0" in body
+    assert "https://creativecommons.org/licenses/by/2.0/" in body
+    assert "https://commons.wikimedia.org/wiki/File:Girl_playing_weights_with_legs_on_the_exercise_machine.jpg" in body
+
+
+def test_identify_displays_two_candidates_when_model_is_uncertain(client, monkeypatch):
+    monkeypatch.setattr("app.identify_equipment", lambda image: [
+        {"equipment_id": None, "name": "其他／不在示範範圍", "score": 0.48},
+        {"equipment_id": "leg_press", "name": "腿推機", "score": 0.42},
+    ])
+    image = BytesIO()
+    Image.new("RGB", (16, 16), color="gray").save(image, format="PNG")
+    image.seek(0)
+
+    resp = client.post("/identify", data={
+        "photo": (image, "equipment.png", "image/png"),
+    }, content_type="multipart/form-data", follow_redirects=True)
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert "模型無法明確區分以下候選" in body
+    assert "腿推機" in body
+    assert "其他／不在示範範圍" in body
+
+
+def test_identify_does_not_show_equipment_candidate_when_other_is_clear(
+    client, monkeypatch
+):
+    monkeypatch.setattr("app.identify_equipment", lambda image: [
+        {
+            "equipment_id": None,
+            "name": "其他／不在示範範圍",
+            "score": 0.732,
+        },
+    ])
+    image = BytesIO()
+    Image.new("RGB", (16, 16), color="gray").save(image, format="PNG")
+    image.seek(0)
+
+    resp = client.post("/identify", data={
+        "photo": (image, "homework.png", "image/png"),
+    }, content_type="multipart/form-data", follow_redirects=True)
+    body = resp.get_data(as_text=True)
+
+    assert resp.status_code == 200
+    assert "照片較符合「其他／不在示範範圍」" in body
+    assert "模型未將照片判為已收錄器材" in body
+    assert "查看啞鈴教學" not in body
+
+
+def test_identify_rejects_oversized_upload(client):
+    resp = client.post("/identify", data={
+        "photo": (BytesIO(b"x" * (10 * 1024 * 1024 + 1)), "large.png", "image/png"),
+    }, content_type="multipart/form-data")
+
+    assert resp.status_code == 413
+    assert "照片檔案不可超過 10 MB" in resp.get_data(as_text=True)
+
+
+def test_oversized_plan_request_does_not_render_identify_page(client, monkeypatch):
+    monkeypatch.setitem(flask_app.config, "MAX_CONTENT_LENGTH", 128)
+    resp = client.post("/plan", data={"preferences": "x" * 1024})
+
+    assert resp.status_code == 413
+    assert "拍照輔助辨識" not in resp.get_data(as_text=True)
 
 
 def test_identify_reports_invalid_image_bytes(client):

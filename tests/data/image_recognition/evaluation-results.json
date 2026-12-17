@@ -1,0 +1,653 @@
+{
+  "model_id": "openai/clip-vit-base-patch32",
+  "configured_threshold": 0.27,
+  "calibration_threshold_candidate": 0.27,
+  "threshold_selection_rule": "Prefer zero false accepts, then maximize correct-candidate coverage and the minimum distance to any calibration sample score.",
+  "calibration_sweep": [
+    {
+      "threshold": 0.2,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 3,
+        "false_rejections": 0,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 2
+      }
+    },
+    {
+      "threshold": 0.21,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 3,
+        "false_rejections": 0,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 2
+      }
+    },
+    {
+      "threshold": 0.22,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 3,
+        "false_rejections": 0,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 1
+      }
+    },
+    {
+      "threshold": 0.23,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 3,
+        "false_rejections": 0,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.24,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 3,
+        "false_rejections": 0,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.25,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 3,
+        "false_rejections": 0,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.26,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 3,
+        "false_rejections": 0,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.27,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 3,
+        "false_rejections": 0,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.28,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 3,
+        "false_rejections": 0,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.29,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 3,
+        "false_rejections": 0,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.3,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 3,
+        "false_rejections": 0,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.31,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 3,
+        "false_rejections": 0,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.32,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 2,
+        "false_rejections": 1,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.33,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 0,
+        "false_rejections": 3,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.34,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 0,
+        "false_rejections": 3,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.35,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 0,
+        "false_rejections": 3,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.36,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 0,
+        "false_rejections": 3,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.37,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 0,
+        "false_rejections": 3,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.38,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 0,
+        "false_rejections": 3,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.39,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 0,
+        "false_rejections": 3,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.4,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 0,
+        "false_rejections": 3,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.41,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 0,
+        "false_rejections": 3,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.42,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 0,
+        "false_rejections": 3,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.43,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 0,
+        "false_rejections": 3,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.44,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 0,
+        "false_rejections": 3,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    },
+    {
+      "threshold": 0.45,
+      "summary": {
+        "equipment_samples": 3,
+        "correct_candidate_included": 0,
+        "false_rejections": 3,
+        "wrong_equipment_predictions": 0,
+        "other_samples": 2,
+        "false_accepts": 0
+      }
+    }
+  ],
+  "configured_threshold_summary_by_split": {
+    "calibration": {
+      "equipment_samples": 3,
+      "correct_candidate_included": 3,
+      "false_rejections": 0,
+      "wrong_equipment_predictions": 0,
+      "other_samples": 2,
+      "false_accepts": 0
+    },
+    "holdout": {
+      "equipment_samples": 3,
+      "correct_candidate_included": 2,
+      "false_rejections": 0,
+      "wrong_equipment_predictions": 1,
+      "other_samples": 1,
+      "false_accepts": 0
+    }
+  },
+  "calibration_candidate_summary_by_split": {
+    "calibration": {
+      "equipment_samples": 3,
+      "correct_candidate_included": 3,
+      "false_rejections": 0,
+      "wrong_equipment_predictions": 0,
+      "other_samples": 2,
+      "false_accepts": 0
+    },
+    "holdout": {
+      "equipment_samples": 3,
+      "correct_candidate_included": 2,
+      "false_rejections": 0,
+      "wrong_equipment_predictions": 1,
+      "other_samples": 1,
+      "false_accepts": 0
+    }
+  },
+  "configured_threshold_samples": [
+    {
+      "id": "dumbbell-project-demo",
+      "split": "calibration",
+      "expected_equipment_id": "dumbbell",
+      "predicted_equipment_ids": [
+        "dumbbell"
+      ],
+      "predictions": [
+        {
+          "equipment_id": "dumbbell",
+          "name": "啞鈴",
+          "score": 0.6233991384506226
+        }
+      ],
+      "max_equipment_similarity": 0.3267157496096993,
+      "outcome": "contains_expected_equipment"
+    },
+    {
+      "id": "leg-press-project-demo",
+      "split": "calibration",
+      "expected_equipment_id": "leg_press",
+      "predicted_equipment_ids": [
+        "leg_press"
+      ],
+      "predictions": [
+        {
+          "equipment_id": "leg_press",
+          "name": "腿推機",
+          "score": 0.6600440740585327
+        }
+      ],
+      "max_equipment_similarity": 0.32142346790897613,
+      "outcome": "contains_expected_equipment"
+    },
+    {
+      "id": "lat-pulldown-project-demo",
+      "split": "calibration",
+      "expected_equipment_id": "lat_pulldown",
+      "predicted_equipment_ids": [
+        "lat_pulldown"
+      ],
+      "predictions": [
+        {
+          "equipment_id": "lat_pulldown",
+          "name": "滑輪下拉機",
+          "score": 0.7423650026321411
+        }
+      ],
+      "max_equipment_similarity": 0.31787448365215426,
+      "outcome": "contains_expected_equipment"
+    },
+    {
+      "id": "dumbbell-close-up-holdout",
+      "split": "holdout",
+      "expected_equipment_id": "dumbbell",
+      "predicted_equipment_ids": [
+        "dumbbell"
+      ],
+      "predictions": [
+        {
+          "equipment_id": "dumbbell",
+          "name": "啞鈴",
+          "score": 0.7675132155418396
+        }
+      ],
+      "max_equipment_similarity": 0.295241028195112,
+      "outcome": "contains_expected_equipment"
+    },
+    {
+      "id": "leg-press-machine-holdout",
+      "split": "holdout",
+      "expected_equipment_id": "leg_press",
+      "predicted_equipment_ids": [
+        null,
+        "lat_pulldown"
+      ],
+      "predictions": [
+        {
+          "equipment_id": null,
+          "name": "其他／不在示範範圍",
+          "score": 0.4654375910758972
+        },
+        {
+          "equipment_id": "lat_pulldown",
+          "name": "滑輪下拉機",
+          "score": 0.4073324203491211
+        }
+      ],
+      "max_equipment_similarity": 0.3009992751312809,
+      "outcome": "wrong_equipment"
+    },
+    {
+      "id": "lat-pulldown-in-use-holdout",
+      "split": "holdout",
+      "expected_equipment_id": "lat_pulldown",
+      "predicted_equipment_ids": [
+        "lat_pulldown"
+      ],
+      "predictions": [
+        {
+          "equipment_id": "lat_pulldown",
+          "name": "滑輪下拉機",
+          "score": 0.8038963079452515
+        }
+      ],
+      "max_equipment_similarity": 0.30434299054390024,
+      "outcome": "contains_expected_equipment"
+    },
+    {
+      "id": "water-bottle-calibration",
+      "split": "calibration",
+      "expected_equipment_id": null,
+      "predicted_equipment_ids": [
+        null
+      ],
+      "predictions": [
+        {
+          "equipment_id": null,
+          "name": "其他／不在示範範圍",
+          "score": 0.015327274799346924
+        }
+      ],
+      "max_equipment_similarity": 0.2293502632636823,
+      "outcome": "rejected_other"
+    },
+    {
+      "id": "notebook-calibration",
+      "split": "calibration",
+      "expected_equipment_id": null,
+      "predicted_equipment_ids": [
+        null
+      ],
+      "predictions": [
+        {
+          "equipment_id": null,
+          "name": "其他／不在示範範圍",
+          "score": 0.07684773951768875
+        }
+      ],
+      "max_equipment_similarity": 0.21296537681843744,
+      "outcome": "rejected_other"
+    },
+    {
+      "id": "smartphone-holdout",
+      "split": "holdout",
+      "expected_equipment_id": null,
+      "predicted_equipment_ids": [
+        null
+      ],
+      "predictions": [
+        {
+          "equipment_id": null,
+          "name": "其他／不在示範範圍",
+          "score": 0.5661196708679199
+        }
+      ],
+      "max_equipment_similarity": 0.17840981075974954,
+      "outcome": "rejected_other"
+    }
+  ],
+  "calibration_candidate_samples": [
+    {
+      "id": "dumbbell-project-demo",
+      "split": "calibration",
+      "expected_equipment_id": "dumbbell",
+      "predicted_equipment_ids": [
+        "dumbbell"
+      ],
+      "predictions": [
+        {
+          "equipment_id": "dumbbell",
+          "name": "啞鈴",
+          "score": 0.6233991384506226
+        }
+      ],
+      "max_equipment_similarity": 0.3267157496096993,
+      "outcome": "contains_expected_equipment"
+    },
+    {
+      "id": "leg-press-project-demo",
+      "split": "calibration",
+      "expected_equipment_id": "leg_press",
+      "predicted_equipment_ids": [
+        "leg_press"
+      ],
+      "predictions": [
+        {
+          "equipment_id": "leg_press",
+          "name": "腿推機",
+          "score": 0.6600440740585327
+        }
+      ],
+      "max_equipment_similarity": 0.32142346790897613,
+      "outcome": "contains_expected_equipment"
+    },
+    {
+      "id": "lat-pulldown-project-demo",
+      "split": "calibration",
+      "expected_equipment_id": "lat_pulldown",
+      "predicted_equipment_ids": [
+        "lat_pulldown"
+      ],
+      "predictions": [
+        {
+          "equipment_id": "lat_pulldown",
+          "name": "滑輪下拉機",
+          "score": 0.7423650026321411
+        }
+      ],
+      "max_equipment_similarity": 0.31787448365215426,
+      "outcome": "contains_expected_equipment"
+    },
+    {
+      "id": "dumbbell-close-up-holdout",
+      "split": "holdout",
+      "expected_equipment_id": "dumbbell",
+      "predicted_equipment_ids": [
+        "dumbbell"
+      ],
+      "predictions": [
+        {
+          "equipment_id": "dumbbell",
+          "name": "啞鈴",
+          "score": 0.7675132155418396
+        }
+      ],
+      "max_equipment_similarity": 0.295241028195112,
+      "outcome": "contains_expected_equipment"
+    },
+    {
+      "id": "leg-press-machine-holdout",
+      "split": "holdout",
+      "expected_equipment_id": "leg_press",
+      "predicted_equipment_ids": [
+        null,
+        "lat_pulldown"
+      ],
+      "predictions": [
+        {
+          "equipment_id": null,
+          "name": "其他／不在示範範圍",
+          "score": 0.4654375910758972
+        },
+        {
+          "equipment_id": "lat_pulldown",
+          "name": "滑輪下拉機",
+          "score": 0.4073324203491211
+        }
+      ],
+      "max_equipment_similarity": 0.3009992751312809,
+      "outcome": "wrong_equipment"
+    },
+    {
+      "id": "lat-pulldown-in-use-holdout",
+      "split": "holdout",
+      "expected_equipment_id": "lat_pulldown",
+      "predicted_equipment_ids": [
+        "lat_pulldown"
+      ],
+      "predictions": [
+        {
+          "equipment_id": "lat_pulldown",
+          "name": "滑輪下拉機",
+          "score": 0.8038963079452515
+        }
+      ],
+      "max_equipment_similarity": 0.30434299054390024,
+      "outcome": "contains_expected_equipment"
+    },
+    {
+      "id": "water-bottle-calibration",
+      "split": "calibration",
+      "expected_equipment_id": null,
+      "predicted_equipment_ids": [
+        null
+      ],
+      "predictions": [
+        {
+          "equipment_id": null,
+          "name": "其他／不在示範範圍",
+          "score": 0.015327274799346924
+        }
+      ],
+      "max_equipment_similarity": 0.2293502632636823,
+      "outcome": "rejected_other"
+    },
+    {
+      "id": "notebook-calibration",
+      "split": "calibration",
+      "expected_equipment_id": null,
+      "predicted_equipment_ids": [
+        null
+      ],
+      "predictions": [
+        {
+          "equipment_id": null,
+          "name": "其他／不在示範範圍",
+          "score": 0.07684773951768875
+        }
+      ],
+      "max_equipment_similarity": 0.21296537681843744,
+      "outcome": "rejected_other"
+    },
+    {
+      "id": "smartphone-holdout",
+      "split": "holdout",
+      "expected_equipment_id": null,
+      "predicted_equipment_ids": [
+        null
+      ],
+      "predictions": [
+        {
+          "equipment_id": null,
+          "name": "其他／不在示範範圍",
+          "score": 0.5661196708679199
+        }
+      ],
+      "max_equipment_similarity": 0.17840981075974954,
+      "outcome": "rejected_other"
+    }
+  ],
+  "caution": "This is a small fixed sample set, not a representative accuracy estimate. Use calibration only to explore a threshold; keep holdout images untouched."
+}

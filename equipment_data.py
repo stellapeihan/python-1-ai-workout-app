@@ -49,15 +49,33 @@ EQUIPMENT = [
             {"name": "徒手弓箭步蹲", "reason": "沒有啞鈴或想先練習平衡與動作模式時可使用。"},
             {"name": "高腳杯深蹲（Goblet Squat）", "reason": "若只有單一啞鈴，可用來練習下肢與核心穩定。"},
         ],
+        "references": [
+            {
+                "title": "Dumbbell Lunge",
+                "publisher": "ExRx.net",
+                "url": "https://exrx.net/WeightExercises/Quadriceps/DBLunge",
+                "scope": "啞鈴弓箭步的動作步驟與目標肌群",
+            },
+        ],
         "media": {
             "image": "/static/images/dumbbell-photo.png",
+            "comparison_images": [
+                {
+                    "url": "/static/images/dumbbell-reference-2.jpg",
+                    "alt": "手持啞鈴的近照",
+                    "creator": "Nenad Stojkovic",
+                    "license": "CC BY 2.0",
+                    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+                    "source_url": "https://commons.wikimedia.org/wiki/File:Close-up_Hand_holding_dumbbell_in_gym.jpg",
+                },
+            ],
             "video": "",
             "text_alternative": "文字版：雙手持啞鈴於身側，前後腳站穩後下蹲，膝蓋朝腳尖方向，保持軀幹穩定，吐氣站起。",
         },
         "review": {
             "status": "示範草稿 - 尚未經專業審閱",
             "reviewer": "待具備相關資格人員審閱",
-            "source": "示範內容，依一般健身房安全原則整理；正式上線前需校內器材盤點與專業審閱",
+            "source": "動作步驟與目標肌群參考下方 ExRx.net 條目；器材檢查、設定與安全文字為本專案示範整理，尚未經專業審閱，正式上線前須完成校內器材盤點。",
             "updated_at": "2026-11-25",
         },
     },
@@ -103,15 +121,33 @@ EQUIPMENT = [
             {"name": "徒手深蹲", "reason": "無腿推機或想練習基本下肢動作模式時可使用。"},
             {"name": "坐姿腿伸機/腿屈機組合", "reason": "若想降低整體負荷或分別訓練前後側大腿，可作為替代安排。"},
         ],
+        "references": [
+            {
+                "title": "45 Degree Leg Press",
+                "publisher": "ExRx.net",
+                "url": "https://exrx.net/WeightExercises/Quadriceps/SL45LegPress",
+                "scope": "腿推動作步驟、器材設定注意事項與目標肌群",
+            },
+        ],
         "media": {
             "image": "/static/images/leg-press-photo.png",
+            "comparison_images": [
+                {
+                    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Girl_playing_weights_with_legs_on_the_exercise_machine.jpg/500px-Girl_playing_weights_with_legs_on_the_exercise_machine.jpg",
+                    "alt": "使用腿推機的照片",
+                    "creator": "Nenad Stojkovic",
+                    "license": "CC BY 2.0",
+                    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+                    "source_url": "https://commons.wikimedia.org/wiki/File:Girl_playing_weights_with_legs_on_the_exercise_machine.jpg",
+                },
+            ],
             "video": "",
             "text_alternative": "文字版：背部貼緊座墊，雙腳踩踏板，屈膝下放時下背不離墊，吐氣推回並保留膝蓋微彎。",
         },
         "review": {
             "status": "示範草稿 - 尚未經專業審閱",
             "reviewer": "待具備相關資格人員審閱",
-            "source": "示範內容，依一般健身房安全原則整理；正式上線前需校內器材盤點與專業審閱",
+            "source": "動作步驟與目標肌群參考下方 ExRx.net 條目；器材檢查、設定與安全文字為本專案示範整理，尚未經專業審閱，正式上線前須完成校內器材盤點。",
             "updated_at": "2026-11-25",
         },
     },
@@ -158,15 +194,33 @@ EQUIPMENT = [
             {"name": "彈力帶下拉", "reason": "器材不可用或想降低負荷時可使用。"},
             {"name": "坐姿划船機", "reason": "若目標是背部訓練，可改用划船動作模式並調整重量。"},
         ],
+        "references": [
+            {
+                "title": "Cable Front Pulldown",
+                "publisher": "ExRx.net",
+                "url": "https://exrx.net/WeightExercises/LatissimusDorsi/CBFrontPulldown",
+                "scope": "滑輪下拉的動作步驟與目標肌群",
+            },
+        ],
         "media": {
             "image": "/static/images/lat-pulldown-photo.png",
+            "comparison_images": [
+                {
+                    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Lat_pulldown_machine_20180112.jpg/500px-Lat_pulldown_machine_20180112.jpg",
+                    "alt": "滑輪下拉機的照片",
+                    "creator": "Santeri Viinamäki",
+                    "license": "CC BY-SA 4.0",
+                    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                    "source_url": "https://commons.wikimedia.org/wiki/File:Lat_pulldown_machine_20180112.jpg",
+                },
+            ],
             "video": "",
             "text_alternative": "文字版：坐穩固定大腿，肩胛下沉後將握把拉至上胸，控制放回，不後仰甩動。",
         },
         "review": {
             "status": "示範草稿 - 尚未經專業審閱",
             "reviewer": "待具備相關資格人員審閱",
-            "source": "示範內容，依一般健身房安全原則整理；正式上線前需校內器材盤點與專業審閱",
+            "source": "動作步驟與目標肌群參考下方 ExRx.net 條目；器材檢查、設定與安全文字為本專案示範整理，尚未經專業審閱，正式上線前須完成校內器材盤點。",
             "updated_at": "2026-11-25",
         },
     },

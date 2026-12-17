@@ -5,7 +5,7 @@
   <h1>拍照輔助辨識</h1>
   <p>拍照或上傳照片後，按「使用本機模型分析照片」取得器材候選；確認候選後點「查看教學」，即可查看使用前檢查、調整方式、動作步驟與安全提醒。也可改為手動選擇器材。</p>
   <div class="notice warn">
-    <strong>辨識範圍：</strong>若選擇本機模型，CLIP 只比較啞鈴、腿推機、滑輪下拉機及「其他」四個候選；首次使用會下載模型，照片由執行此 Flask 應用的裝置處理，不會送到雲端辨識服務。較大的照片會先在瀏覽器縮小再上傳。候選排序不代表正確率，請務必自行確認。選擇手動確認則不會上傳照片或執行模型。
+    <strong>辨識範圍：</strong>本機 CLIP 以文字提示比較啞鈴、腿推機、滑輪下拉機及「其他」四個類別，並檢查照片與已收錄器材的原始相似度；低於門檻時不會硬分類。明確時顯示一個候選，分數偏低或候選接近時顯示兩個不確定候選。候選分數不代表正確率，參考照片只供你目視比對，不會納入模型計分，請務必自行確認。照片由執行此 Flask 應用的裝置處理，不會送到雲端辨識服務；較大的照片會先在瀏覽器本機縮小。選擇手動確認則不會上傳照片或執行模型。
   </div>
 
   <form method="post" enctype="multipart/form-data">
@@ -24,7 +24,8 @@
     <canvas id="camera-canvas" hidden></canvas>
     <img id="photo-preview" class="photo-preview" alt="器材照片預覽" hidden>
 
-    <label for="photo">或上傳現有器材照片（支援 JPEG、PNG、WebP）</label>
+    <label for="photo">或上傳現有器材照片（支援 JPEG、PNG、WebP，最多 10 MB）</label>
+    <p class="meta">拍攝建議：一次只拍一個主要器材，讓器材清楚入鏡並避免遮擋。模型目前會分類整張照片；同框有多個器材時不會逐一偵測。</p>
     <input id="photo" name="photo" type="file" accept="image/*">
     <div id="manual-confirmation" class="notice" hidden>
       <p>不使用 AI，直接選擇你確認的器材。這條路徑不會上傳照片；照片只在目前瀏覽器預覽。</p>
@@ -52,7 +53,13 @@
 
   {% if predictions %}
   <div class="notice warn">
-    <p><strong>模型候選結果，請對照器材照片後確認：</strong>依四個候選的相對匹配分數排序；分數只供排序參考，不代表辨識正確率或器材安全評分。請先確認第一項建議的外觀與標示；若不符合，可選擇其他候選或改用搜尋。</p>
+    {% if predictions|length == 1 and not predictions[0].equipment_id %}
+    <p><strong>照片較符合「其他／不在示範範圍」</strong>，模型沒有足夠依據將它判定為已收錄器材。</p>
+    {% elif predictions|length > 1 %}
+    <p><strong>模型無法明確區分以下候選：</strong>請比較實體照片，自行確認器材後再看教學。若都不像，請改用搜尋。</p>
+    {% else %}
+    <p><strong>模型候選結果，請對照器材照片後確認：</strong>分數是四個候選之間的相對匹配分數，不代表辨識正確率或器材安全評分。參考照片可能與現場機型不同，請同時確認器材外觀與標示。</p>
+    {% endif %}
     {% if filename %}<p class="meta">已收到檔案：{{ filename }}</p>{% endif %}
     <ol class="prediction-grid" aria-label="器材辨識候選">
       {% for prediction in predictions %}
@@ -60,19 +67,38 @@
         {% if prediction.equipment_id %}
           {% for item in all_equipment %}
             {% if item.id == prediction.equipment_id %}
-        <img class="prediction-image" src="{{ item.media.image }}" alt="{{ item.name }}器材照片" loading="lazy">
+        <div class="prediction-gallery" aria-label="{{ item.name }}器材照片對照">
+          <figure class="prediction-photo">
+            <img class="prediction-gallery-image" src="{{ item.media.image }}" alt="{{ item.name }}器材照片" loading="lazy">
+            <figcaption class="prediction-photo-caption">器材照片</figcaption>
+          </figure>
+          {% for reference in item.media.comparison_images %}
+          <figure class="prediction-photo">
+            <img class="prediction-gallery-image" src="{{ reference.url }}" alt="{{ reference.alt }}" loading="lazy">
+            <figcaption class="prediction-photo-caption">
+              <div>補充對照照片</div>
+              <div class="meta">
+                <a href="{{ reference.source_url }}" target="_blank" rel="noopener noreferrer">照片來源：{{ reference.creator }}</a>
+                · <a href="{{ reference.license_url }}" target="_blank" rel="noopener noreferrer">{{ reference.license }}</a>
+              </div>
+            </figcaption>
+          </figure>
+          {% endfor %}
+        </div>
             {% endif %}
           {% endfor %}
         {% else %}
         <img class="prediction-image" src="{{ url_for('static', filename='images/equipment-other.svg') }}" alt="其他健身器材示意圖" loading="lazy">
         {% endif %}
         <h3>{{ prediction.name }}</h3>
-        {% if loop.first %}
-        <p class="meta"><strong>模型優先建議</strong></p>
+        {% if predictions|length > 1 %}
+        <p class="meta"><strong>不確定候選</strong></p>
+        {% elif prediction.equipment_id %}
+        <p class="meta"><strong>模型候選</strong></p>
         {% else %}
-        <p class="meta">其他候選</p>
+        <p class="meta">模型未將照片判為已收錄器材；此分數不代表辨識正確率。</p>
         {% endif %}
-        <p class="meta">候選相對匹配分數（排序參考）：{{ "%.1f"|format(prediction.score * 100) }}%</p>
+        <p class="meta">候選相對匹配分數（排序參考，非正確率）：{{ "%.1f"|format(prediction.score * 100) }}%</p>
         {% if prediction.equipment_id %}
         <a class="btn" href="{{ url_for('equipment_detail', equipment_id=prediction.equipment_id) }}">我確認是{{ prediction.name }}，查看教學</a>
         {% else %}
